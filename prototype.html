@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>횡단보도 재평가 시스템</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0d0f12;--asphalt:#1b1e22;--paper:#e8ebee;--white:#fff;--grid:#d6dbe0;
+  --sign:#0050a0;--signal:#ffcc00;--stop:#e1251b;--go:#00995a;--muted:#5a636e;
+  --A:#e1251b;--B:#0050a0;--X:#7b2cbf;--C:#00995a;--Z:#ff8a00;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;color:var(--ink);font-size:14px;line-height:1.5;
+  background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:44px 44px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+/* ---------- top CTA ---------- */
+.topcta{display:flex;width:100%;align-items:center;justify-content:center;gap:14px;border:0;border-bottom:3px solid var(--ink);
+  background:var(--signal);padding:14px 16px;font-weight:900;font-size:18px;letter-spacing:-.01em;position:relative;overflow:hidden}
+.topcta::before,.topcta::after{content:'';position:absolute;top:0;bottom:0;width:90px;background:repeating-linear-gradient(-45deg,var(--ink) 0 12px,var(--signal) 12px 24px)}
+.topcta::before{left:0}.topcta::after{right:0}
+.topcta .arr{display:inline-grid;place-items:center;width:34px;height:34px;background:var(--ink);color:var(--signal);font-size:18px;transition:transform .15s}
+.topcta:hover .arr{transform:translateX(6px)}
+/* ---------- header ---------- */
+header.bar{background:var(--asphalt);color:#fff;border-bottom:3px solid var(--ink)}
+.bar .in{max-width:1320px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:12px;cursor:pointer;background:none;border:0;color:#fff;padding:0;text-align:left}
+.logo b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em}
+.logo small{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#9aa3ad;letter-spacing:.12em}
+.period{font-family:'IBM Plex Mono',monospace;font-size:12px;border:1.5px solid #fff;padding:4px 10px;font-weight:600}
+nav.steps{display:flex;max-width:1320px;margin:0 auto;padding:0 16px}
+nav.steps button{flex:1;display:flex;gap:10px;align-items:center;background:transparent;border:0;border-top:1px solid #2e3237;color:#7d8690;padding:10px 12px;font-weight:700;text-align:left}
+nav.steps button .n{font-family:'IBM Plex Mono',monospace;font-size:12px;border:1.5px solid currentColor;padding:1px 6px}
+nav.steps button.done{color:#fff}
+nav.steps button.on{background:var(--signal);color:var(--ink)}
+nav.steps button:disabled{cursor:not-allowed;opacity:.45}
+/* ---------- layout ---------- */
+main{max-width:1320px;margin:0 auto;padding:26px 16px 60px}
+.page{animation:in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.kicker{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--sign)}
+h1{font-size:clamp(26px,4vw,40px);font-weight:900;letter-spacing:-.035em;line-height:1.15;margin:6px 0 6px}
+.lead{color:var(--muted);font-size:15px;margin:0 0 22px;max-width:760px}
+.panel{background:var(--white);border:2px solid var(--ink)}
+.panel.sh{box-shadow:6px 6px 0 var(--ink)}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-bottom:2px solid var(--ink);font-weight:900}
+.ph .mono{font-weight:600;font-size:11.5px;color:var(--muted)}
+.pb{padding:14px}
+.g2{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start}
+.g2b{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:22px;align-items:start}
+.stack>*+*{margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border:2px solid var(--ink);background:var(--white);margin-bottom:22px}
+.kpi{padding:12px 14px;border-right:2px solid var(--ink)}
+.kpi:last-child{border-right:0}
+.kpi .k{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .v{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.kpi .d{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600}
+.up{color:var(--stop)}.dn{color:var(--sign)}
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:10px;background:var(--signal);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);
+  padding:11px 18px;font-weight:900;font-size:15px;transition:transform .08s,box-shadow .08s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.btn.w{background:var(--white)}
+.btn.k{background:var(--ink);color:var(--signal)}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.big{font-size:18px;padding:16px 24px}
+.seg{display:inline-flex;border:2px solid var(--ink);background:var(--white)}
+.seg button{border:0;border-right:2px solid var(--ink);background:transparent;padding:6px 11px;font-weight:700;font-size:12.5px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--signal)}
+.tools{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.tools .lb{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:26px}
+/* ---------- tile map ---------- */
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.tile{aspect-ratio:1;border:2px solid var(--ink);display:flex;flex-direction:column;justify-content:space-between;padding:7px;text-align:left;
+  font-weight:800;font-size:clamp(10px,1.25vw,14px);line-height:1.15;transition:transform .1s,box-shadow .1s;background:var(--white)}
+.tile .tv{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:clamp(9px,1vw,12px);opacity:.9}
+.tile:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--ink)}
+.tile.sel{outline:4px solid var(--signal);outline-offset:-8px;box-shadow:5px 5px 0 var(--ink);transform:translate(-2px,-2px)}
+.ramp{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+.ramp i{flex:0 0 140px;height:10px;border:1.5px solid var(--ink)}
+/* ---------- lists ---------- */
+.rank{display:grid;grid-template-columns:26px 74px 1fr 58px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #d3d8dd;cursor:pointer}
+.rank:hover{background:#f6f7f8}
+.rank .no{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--muted)}
+.rank .bar{height:12px;background:var(--stop)}
+.rank .val{font-family:'IBM Plex Mono',monospace;text-align:right;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid #d3d8dd}
+th{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+td.r,th.r{text-align:right}
+td.m{font-family:'IBM Plex Mono',monospace}
+tr.ck{cursor:pointer}tr.ck:hover td{background:#f6f7f8}
+tr.sel td{background:#fff6cc;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--ink);background:var(--white);padding:4px 9px;font-weight:700;font-size:12.5px}
+.chip.on{background:var(--ink);color:var(--signal)}
+.search{width:100%;font:inherit;font-size:15px;border:2px solid var(--ink);padding:9px 12px;margin-bottom:12px;background:var(--white)}
+.tag{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border:1.5px solid var(--ink);margin:0 4px 4px 0}
+.bigname{font-size:34px;font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:0;border:2px solid var(--ink);margin:12px 0 16px}
+.mini div{padding:9px 11px;border-bottom:2px solid var(--ink)}
+.mini div:nth-child(odd){border-right:2px solid var(--ink)}
+.mini div:nth-last-child(-n+2){border-bottom:0}
+.mini b{display:block;font-family:'IBM Plex Mono',monospace;font-size:19px}
+.mini span{font-size:11.5px;color:var(--muted);font-weight:600}
+.empty{border:2px dashed var(--ink);padding:30px 18px;text-align:center;color:var(--muted);font-weight:700}
+/* ---------- district map ---------- */
+svg.dmap{display:block;width:100%;height:auto;background:#f4f5f6}
+svg.dmap .sl,svg.dmap .mk{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11.5px;color:var(--muted);padding:10px 14px;border-top:2px solid var(--ink)}
+.legend i{display:inline-block;width:11px;height:11px;border:1.5px solid var(--ink);vertical-align:-1px;margin-right:4px}
+.reason{list-style:none;padding:0;margin:8px 0 0}
+.reason li{padding:5px 0 5px 22px;position:relative;border-bottom:1px dashed #c9ced4;font-weight:600}
+.reason li::before{content:'';position:absolute;left:2px;top:11px;width:10px;height:6px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px)}
+.verdict{margin-top:10px;background:var(--ink);color:var(--signal);padding:8px 11px;font-weight:900}
+/* ---------- decision cards ---------- */
+.card{border:2px solid var(--ink);background:var(--white);margin-bottom:12px;cursor:pointer;position:relative}
+.card .hd{display:flex;align-items:center;gap:10px;padding:8px 11px;border-bottom:2px solid var(--ink);font-weight:900}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:700;color:#fff;background:var(--k);padding:2px 7px}
+.card .kd{margin-left:auto;font-size:12px;color:var(--k)}
+.card .bd{padding:9px 11px}
+.card .rec{font-weight:600}
+.card .mt{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--muted);margin-top:4px}
+.card.sel{box-shadow:6px 6px 0 var(--k)}
+.card.done::after{content:'결정됨';position:absolute;top:8px;right:-2px;transform:translateX(100%);display:none}
+.dec{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+select,input[type=text]{font:inherit;font-size:13px;border:2px solid var(--ink);background:#f6f7f8;padding:6px 8px;width:100%;border-radius:0}
+select.set{background:var(--signal);font-weight:800}
+.sum{display:flex;flex-wrap:wrap;gap:0;border:2px solid var(--ink);background:var(--white);margin-bottom:22px}
+.sum div{padding:10px 14px;border-right:2px solid var(--ink)}
+.sum div:last-child{border-right:0}
+.sum b{font-family:'IBM Plex Mono',monospace;font-size:20px;display:block}
+.sum span{font-size:12px;color:var(--muted);font-weight:600}
+details.cfg{border:2px solid var(--ink);background:var(--white);margin-bottom:16px}
+details.cfg summary{padding:9px 12px;font-weight:900;cursor:pointer}
+.prm{display:grid;grid-template-columns:1fr 70px;gap:2px 10px;align-items:center;padding:4px 12px 8px}
+.prm input{grid-column:1/3;width:100%;accent-color:#0d0f12}
+.prm output{font-family:'IBM Plex Mono',monospace;font-weight:700;text-align:right}
+.note{font-size:12px;color:var(--muted);margin-top:30px;border-top:2px solid var(--ink);padding-top:10px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--signal);font-weight:800;padding:12px 18px;border:2px solid var(--signal);transition:transform .25s;z-index:9;max-width:92vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.loading{position:fixed;inset:0;background:rgba(13,15,18,.86);display:none;place-items:center;z-index:8;color:var(--signal);font-weight:900;font-size:20px}
+.loading.show{display:grid}
+.loading .zb{width:220px;height:16px;margin:14px auto 0;background:repeating-linear-gradient(90deg,var(--signal) 0 16px,transparent 16px 32px);animation:mv .6s linear infinite}
+@keyframes mv{to{background-position:32px 0}}
+svg.smap{display:block;width:100%;height:auto}
+svg.smap .gp{stroke:#0d0f12;stroke-width:1.4;cursor:pointer;transition:fill .12s}
+svg.smap .gp:hover{fill:#ffe680}
+svg.smap .gp.on{stroke-width:3}
+svg.smap .gl{font-size:12.5px;font-weight:800;fill:#0d0f12;paint-order:stroke;stroke:#fff;stroke-width:3.5px;stroke-linejoin:round}
+svg.smap .gv{font-size:11px;font-weight:600;font-family:'IBM Plex Mono',monospace;fill:#0d0f12;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}
+svg.smap.zoom{background:#f4f5f6}
+svg.smap .mk{cursor:pointer}
+.simban{background:repeating-linear-gradient(-45deg,#ffcc00 0 14px,#ffd84d 14px 28px);border:2px solid var(--ink);padding:10px 14px;font-weight:800;margin:8px 0 18px}
+.rmet{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted)}
+.rmet b{font-size:17px;color:var(--ink)}
+.rnote{margin:8px 0 0;padding:0;list-style:none;font-size:12.5px}
+.rnote li{padding:3px 0 3px 14px;position:relative}
+.rnote li::before{content:'';position:absolute;left:0;top:10px;width:7px;height:7px;background:var(--ink)}
+a.navi{display:inline-block;margin-top:10px;background:#03c75a;color:#fff;border:2px solid var(--ink);padding:6px 12px;font-weight:800;text-decoration:none;font-size:13px;box-shadow:3px 3px 0 var(--ink)}
+a.navi:active{transform:translate(3px,3px);box-shadow:none}
+h4.grp{margin:18px 0 8px;font-size:15px;font-weight:900;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}h4.grp small{font-size:12px;color:var(--muted);font-weight:600}h4.grp:first-child{margin-top:0}
+@media (max-width:1040px){.g2,.g2b{grid-template-columns:1fr}}
+@media (max-width:700px){.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:2px solid var(--ink)}
+  nav.steps button span.t{display:none}.topcta{font-size:15px}.topcta::before,.topcta::after{width:30px}.dec{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="topbar"></div>
+<header class="bar">
+  <div class="in">
+    <button class="logo" data-go="seoul">
+      <svg width="40" height="40" viewBox="0 0 40 40"><rect width="40" height="40" fill="#0050a0"/><g fill="#fff"><rect x="7" y="9" width="4" height="22"/><rect x="15" y="9" width="4" height="22"/><rect x="23" y="9" width="4" height="22"/><rect x="31" y="9" width="4" height="22" fill="#ffcc00"/></g></svg>
+      <span><b>횡단보도 재평가 시스템</b><small>AI CROSSWALK RE-EVALUATION · SEOUL</small></span>
+    </button>
+    <span class="period" id="period"></span>
+  </div>
+  <nav class="steps" id="steps"></nav>
+</header>
+<main id="view"></main>
+<div class="toast" id="toast"></div>
+<div class="loading" id="loading"><div style="text-align:center"><div id="loadmsg">검토 지역 계산 중</div><div class="zb"></div></div></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   0. 유틸
+   ===================================================================== */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hnoise(a,b){let h=(a*374761393+b*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return((h>>>0)/4294967296)*2-1}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const f0=x=>Math.round(x).toLocaleString('ko-KR');
+const f1=x=>x.toFixed(1);
+const pc=(x,d=0)=>(x*100).toFixed(d)+'%';
+const sg=(x,d=0)=>(x>=0?'+':'')+(x*100).toFixed(d)+'%';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+function hex2rgb(h){h=h.replace('#','');return[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))}
+function ramp(stops,t){t=clamp(t,0,1);const n=stops.length-1,i=Math.min(n-1,Math.floor(t*n)),u=t*n-i,a=hex2rgb(stops[i]),b=hex2rgb(stops[i+1]);
+  return'rgb('+a.map((x,k)=>Math.round(x+(b[k]-x)*u)).join(',')+')'}
+function lum(rgb){const[r,g,b]=rgb.match(/\d+/g).map(Number);return(.299*r+.587*g+.114*b)/255}
+function qLabel(t){const y=Math.floor(t+1e-6);return y+'년 '+(Math.round((t-y)/.25)+1)+'분기'}
+
+/* =====================================================================
+   1. 서울 25개 구 (타일맵 배치) — 수치는 데모용 가상 데이터
+   ===================================================================== */
+const GU=[['은평구',1,0],['강북구',3,0],['도봉구',4,0],['노원구',5,0],
+  ['서대문구',1,1],['종로구',2,1],['성북구',3,1],['동대문구',4,1],['중랑구',5,1],
+  ['강서구',0,2],['마포구',1,2],['중구',2,2],['성동구',3,2],['광진구',4,2],['강동구',5,2],
+  ['양천구',0,3],['영등포구',1,3],['용산구',2,3],['송파구',4,3],
+  ['구로구',0,4],['동작구',1,4],['서초구',2,4],['강남구',3,4],
+  ['금천구',0,5],['관악구',1,5]];
+
+/* =====================================================================
+   2. 분석 격자 · 도로 (모든 구 공통 구조: 1.6km × 1.0km, 100m 격자)
+   ===================================================================== */
+const YEAR0=2022,CELL=100,COLS=16,ROWS=10,SL=50;
+const XS=[0,400,900,1300,1600],YS=[0,300,700,1000];
+const ROADS=[
+  {id:'H1',name:'북측 간선',dir:'h',pos:300,from:0,to:1600,lo:0,hi:700},
+  {id:'H2',name:'남측 간선',dir:'h',pos:700,from:0,to:1600,lo:300,hi:1000},
+  {id:'V1',name:'서측 간선',dir:'v',pos:400,from:0,to:1000,lo:0,hi:900},
+  {id:'V2',name:'중앙 간선',dir:'v',pos:900,from:0,to:1000,lo:400,hi:1300},
+  {id:'V3',name:'동측 간선',dir:'v',pos:1300,from:0,to:1000,lo:900,hi:1600}];
+const CP=[];for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)CP.push({id:CP.length,r,c,cx:c*CELL+50,cy:r*CELL+50});
+let NS=0;const SLICES=[];
+ROADS.forEach((r,ri)=>{r.s0=NS;r.nS=(r.to-r.from)/SL;
+  for(let k=0;k<r.nS;k++){const sc=r.from+SL*k+SL/2;const x=r.dir==='h'?sc:r.pos,y=r.dir==='h'?r.pos:sc;SLICES.push({ri,k,sc,x,y,near:[]});NS++}});
+SLICES.forEach(sl=>CP.forEach(c=>{if(Math.hypot(c.cx-sl.x,c.cy-sl.y)<=300)sl.near.push(c.id)}));
+const PAIRS=[],PR=ROADS.map(()=>[]);
+ROADS.forEach((r,ri)=>{const A=[],B=[];
+  for(const c of CP){const v=r.dir==='h'?c.cy:c.cx;if(v>r.lo&&v<r.pos)A.push(c);else if(v>r.pos&&v<r.hi)B.push(c)}
+  for(const a of A)for(const b of B){const d=Math.hypot(a.cx-b.cx,a.cy-b.cy);if(d>800)continue;
+    const s=r.dir==='h'?a.cx+(b.cx-a.cx)*(r.pos-a.cy)/(b.cy-a.cy):a.cy+(b.cy-a.cy)*(r.pos-a.cx)/(b.cx-a.cx);
+    PR[ri].push(PAIRS.length);
+    PAIRS.push({ri,a:a.id,b:b.id,ax:a.cx,ay:a.cy,bx:b.cx,by:b.cy,d,dec:Math.exp(-d/300),slice:r.s0+clamp(Math.floor((s-r.from)/SL),0,r.nS-1)})}});
+const NP=PAIRS.length;
+const sliceAt=(ri,s)=>{const r=ROADS[ri];return r.s0+clamp(Math.floor((s-r.from)/SL),0,r.nS-1)};
+const code=(ri,s)=>ROADS[ri].id+'-'+s+'m';
+const sliceName=j=>{const sl=SLICES[j];return`${ROADS[sl.ri].name} ${sl.sc-25}~${sl.sc+25}m`};
+
+/* =====================================================================
+   3. 구별 도시 데이터 생성 (가상) — 실데이터 연동 시 이 함수만 교체
+      입력: 생활인구·연령구조, 주변 시설, 기존 횡단보도/육교/지하도 위치
+   ===================================================================== */
+const ZN={res:'주거',old:'노후 주거(고령)',com:'중심 상업',new:'신규 개발',park:'공원',mix:'혼합'};
+function genCity(gi){
+  const u=mulberry32(9001+gi*7919),pick=a=>a.length?a[Math.floor(u()*a.length)]:null;
+  const prof={el:u(),dev:u(),com:u()};
+  const blocks=[];for(let by=0;by<3;by++)for(let bx=0;bx<4;bx++)blocks.push({bx,by,zone:null});
+  const B=(bx,by)=>blocks[by*4+bx],free=()=>blocks.filter(b=>!b.zone),set=(a,z)=>{const b=pick(a);if(b)b.zone=z;return b};
+  set([B(1,1),B(2,1),B(2,0),B(1,2)],'com');
+  for(let i=0;i<(prof.el>.55?2:1);i++)set(free(),'old');
+  for(let i=0;i<(prof.dev>.6?2:prof.dev>.2?1:0);i++)set(free().filter(b=>b.bx===0||b.bx===3||b.by!==1),'new');
+  set(free().filter(b=>b.bx===0||b.bx===3),'park');
+  free().forEach(b=>b.zone=(b.by===0||u()<.5)?'res':'mix');
+  const cells=CP.map(p=>{let bx=0,by=0;while(p.cx>XS[bx+1])bx++;while(p.cy>YS[by+1])by++;
+    const z=B(bx,by).zone,k={id:p.id,r:p.r,c:p.c,cx:p.cx,cy:p.cy,bx,by,zone:z,fac:{},events:[]};
+    if(z==='res'){k.pop0=600+300*u();k.el0=.12+.06*u()+.06*prof.el;k.g=-.005+.01*u();k.eg=.005+.004*u()+.003*prof.el;if(u()<.25)k.fac.retail=1}
+    else if(z==='old'){k.pop0=650+250*u();k.el0=.25+.08*u()+.05*prof.el;k.g=-.01+.01*u();k.eg=.011+.006*u();if(u()<.2)k.fac.retail=1}
+    else if(z==='com'){k.pop0=400+300*u();k.el0=.10+.05*u();k.g=.005+.01*u();k.eg=.003;k.fac.retail=2+Math.floor((3+2*prof.com)*u())}
+    else if(z==='new'){k.pop0=0;k.K=800+300*u();k.mid=2025.3+1.8*u();k.rr=.55+.2*u();k.el0=.06+.03*u();k.g=0;k.eg=.002}
+    else if(z==='park'){k.pop0=40+30*u();k.el0=.2;k.g=0;k.eg=.005;k.fac.park=2}
+    else{k.pop0=450+250*u();k.el0=.15+.06*u()+.04*prof.el;k.g=.01*u();k.eg=.006+.004*u();if(u()<.4)k.fac.retail=1}
+    return k});
+  const cellsOf=b=>cells.filter(c=>c.bx===b.bx&&c.by===b.by);
+  const edge=(b,dir,pos)=>cellsOf(b).filter(c=>dir==='v'?Math.abs(c.cx-pos)===50:Math.abs(c.cy-pos)===50);
+  const nb=b=>{const o=[];if(b.bx>0)o.push([B(b.bx-1,b.by),'v',XS[b.bx]]);if(b.bx<3)o.push([B(b.bx+1,b.by),'v',XS[b.bx+1]]);
+    if(b.by>0)o.push([B(b.bx,b.by-1),'h',YS[b.by]]);if(b.by<2)o.push([B(b.bx,b.by+1),'h',YS[b.by+1]]);return o};
+  const add=(c,k,n=1)=>{if(c)c.fac[k]=(c.fac[k]||0)+n};
+  const ev=(c,t,k,n=1)=>{if(c)c.events.push({t,k,n})};
+  blocks.forEach(b=>{
+    if(b.zone==='com'){const n=pick(nb(b));add(pick(edge(b,n[1],n[2])),'station');add(pick(cellsOf(b)),'hospital')}
+    if(b.zone==='old'){const ns=nb(b),n=pick(ns.filter(x=>x[0].zone!=='old'))||pick(ns),cs=edge(n[0],n[1],n[2]);
+      const h=pick(cs);add(h,'hospital',2);add(pick(cs),'senior');ev(h,2025.6,'hospital');
+      ev(pick(cellsOf(b)),2024.3,'senior');ev(pick(cs),2025.1,'senior')}
+    if(b.zone==='new'){const n=pick(nb(b));ev(pick(edge(n[0],n[1],n[2])),2025.2,'retail',4);ev(pick(cellsOf(b)),2025.8,'school')}
+  });
+  for(let i=0;i<2;i++)add(pick(cells.filter(c=>c.zone==='res'||c.zone==='mix')),'school');
+  const nearRoad=cells.filter(c=>XS.slice(1,4).some(x=>Math.abs(c.cx-x)===50)||YS.slice(1,3).some(y=>Math.abs(c.cy-y)===50));
+  for(let i=0;i<14;i++)add(pick(nearRoad),'bus');
+  const fac=[];let fid=0;const af=(road,s,type)=>fac.push({id:'F'+(fid++),road,s,type,status:'exist'});
+  ROADS.forEach((r,ri)=>{const nodes=r.dir==='h'?[400,900,1300]:[300,700];nodes.forEach(s=>af(ri,s,'int'));
+    const pts=[r.from,...nodes,r.to];
+    for(let k=0;k<pts.length-1;k++){const a=pts[k],b=pts[k+1],v=u();
+      if(v<.45)af(ri,Math.round((a+60+(b-a-120)*u())/10)*10,'cw');
+      else if(v<.58)af(ri,Math.round((a+b)/20)*10,'ov');
+      else if(v<.64)af(ri,Math.round((a+b)/20)*10+20,'ug')}});
+  return{gi,name:GU[gi][0],prof,blocks,cells,fac,fid,dec:{},applied:[]};
+}
+const CITIES={};
+const city=gi=>CITIES[gi]||(CITIES[gi]=genCity(gi));
+
+/* =====================================================================
+   4. 공통 모델: 셀 상태 · 횡단 흐름(중력모형) · 우회거리
+   ===================================================================== */
+const APP={t:2026.75,page:'seoul',gu:null,pick:null,metric:'cnt',tab4:null,rsel:null,rdec:{},h:3,ov:'fut',layer:'base',sel:null,
+  params:{K:5,minSp:200,alpha:.5,ovE:150,opTh:.25,monTh:.12}};
+const WG={retail:1,bus:1.2,station:5,hospital:1.5,senior:.5,school:2,park:.8};
+const WE={retail:.8,bus:1,station:2.5,hospital:4,senior:4,school:.2,park:1};
+function cellStates(C,t){const q=Math.round(t*4),dt=t-YEAR0;
+  return C.cells.map(c=>{const base=c.K?c.K/(1+Math.exp(-c.rr*(t-c.mid))):c.pop0*Math.pow(1+c.g,dt);
+    const pop=base*(1+.01*hnoise(c.id+C.gi*997,q)),el=clamp(c.el0+c.eg*dt,.03,.6),fac=Object.assign({},c.fac);
+    for(const e of c.events)if(e.t<=t+1e-9)fac[e.k]=(fac[e.k]||0)+e.n*Math.min(1,.25+.375*(t-e.t));
+    let ag=pop*.0008,ae=pop*.0008;for(const k in fac){ag+=(WG[k]||0)*fac[k];ae+=(WE[k]||0)*fac[k]}
+    return{pop,el,fac,ag,ae,P:pop/100}})}
+function flowsAt(C,t){const st=cellStates(C,t),fG=new Float64Array(NP),fE=new Float64Array(NP);
+  for(let i=0;i<NP;i++){const p=PAIRS[i],a=st[p.a],b=st[p.b];
+    fG[i]=(a.P*(1-a.el)*b.ag+b.P*(1-b.el)*a.ag)*p.dec;fE[i]=(a.P*a.el*b.ae+b.P*b.el*a.ae)*p.dec}
+  return{st,fG,fE}}
+function det(i,ri,s){const p=PAIRS[i],r=ROADS[ri],x=r.dir==='h'?s:r.pos,y=r.dir==='h'?r.pos:s;
+  return Math.hypot(p.ax-x,p.ay-y)+Math.hypot(p.bx-x,p.by-y)-p.d}
+const pen=(type,eld)=>(type==='ov'||type==='ug')?(eld?APP.params.ovE:40):0;
+function minDistRoad(ri,facs,mG,mE,argE){for(const i of PR[ri]){let bg=1e9,be=1e9,af=null;
+  for(const f of facs){const d=det(i,ri,f.s),g=d+pen(f.type,0),e=d+pen(f.type,1);if(g<bg)bg=g;if(e<be){be=e;af=f}}
+  mG[i]=bg;mE[i]=be;if(argE)argE[i]=af}}
+// 보행속도: 일반 1.2m/s(72m/분), 고령 0.8m/s(48m/분)
+
+/* ---------- 1단계: 현재 횡단환경 (GIS) ---------- */
+function stage1(C){
+  const{st,fG,fE}=flowsAt(C,APP.t),mG=new Float64Array(NP),mE=new Float64Array(NP),argE=new Array(NP);
+  ROADS.forEach((r,ri)=>minDistRoad(ri,C.fac.filter(f=>f.road===ri),mG,mE,argE));
+  const D=new Float64Array(NS),DE=new Float64Array(NS),B=new Float64Array(NS);
+  for(let i=0;i<NP;i++){const s=PAIRS[i].slice;D[s]+=fG[i]+fE[i];DE[s]+=fE[i];B[s]+=fG[i]*mG[i]/72+fE[i]*mE[i]/48}
+  let totD=0,totB=0,totE=0;for(let j=0;j<NS;j++){totD+=D[j];totB+=B[j];totE+=DE[j]}
+  const catE=SLICES.map(sl=>{let p=0,e=0;for(const id of sl.near){p+=st[id].pop;e+=st[id].pop*st[id].el}return p?e/p:0});
+  const so=[...catE].sort((a,b)=>b-a),catPct=catE.map(v=>(so.indexOf(v)+1)/NS);
+  C.s1={st,fG,fE,mG,mE,argE,D,DE,B,totD,totB,eShare:totE/totD,catE,catPct,det:totB/totD,
+    nCw:C.fac.filter(f=>f.type==='cw').length,nOv:C.fac.filter(f=>f.type==='ov'||f.type==='ug').length};
+}
+/* ---------- 2단계: 미래 횡단수요 예측 (AI) ---------- */
+const FEATS=['최근 1년 변화','직전 1년 변화','고령 비중 변화','주변 유인시설 변화','주변 생활인구 변화','고령 비중'];
+function ridge(X,y,lam){const n=X.length,k=X[0].length,mu=Array(k).fill(0),sd=Array(k).fill(0);
+  X.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));X.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));
+  for(let j=0;j<k;j++)sd[j]=Math.sqrt(sd[j])||1;
+  const A=Array.from({length:k},()=>Array(k).fill(0)),b=Array(k).fill(0);
+  for(let i=0;i<n;i++){const z=X[i].map((v,j)=>(v-mu[j])/sd[j]);for(let a=0;a<k;a++){b[a]+=z[a]*y[i];for(let c=0;c<k;c++)A[a][c]+=z[a]*z[c]}}
+  for(let a=0;a<k;a++)A[a][a]+=lam;
+  for(let c=0;c<k;c++){let p=c;for(let r=c+1;r<k;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];[b[c],b[p]]=[b[p],b[c]];
+    for(let r=0;r<k;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let q=c;q<k;q++)A[r][q]-=f*A[c][q];b[r]-=f*b[c]}}
+  return{w:b.map((v,i)=>v/A[i][i]),mu,sd,n}}
+function predict(m,x){let s=0;for(let j=0;j<x.length;j++)s+=m.w[j]*(x[j]-m.mu[j])/m.sd[j];return s}
+function sliceAgg(C,t){const{st,fG,fE}=flowsAt(C,t),D=new Float64Array(NS),DE=new Float64Array(NS);
+  for(let i=0;i<NP;i++){const s=PAIRS[i].slice;D[s]+=fG[i]+fE[i];DE[s]+=fE[i]}
+  const E=new Float64Array(NS),An=new Float64Array(NS),Pn=new Float64Array(NS),Fn=new Float64Array(NS);
+  SLICES.forEach((sl,j)=>{E[j]=D[j]>0?DE[j]/D[j]:0;for(const id of sl.near){An[j]+=st[id].ag;Pn[j]+=st[id].pop;Fn[j]+=(st[id].fac.senior||0)+(st[id].fac.hospital||0)}});
+  return{D,E,An,Pn,Fn}}
+function stage2(C){
+  // 다음 해 수요 증가율 = 감쇠 추세(φ·최근 증가율) + β × 릿지 보정(고령·시설·인구 신호), β는 검증으로 선택
+  const NY=8,KN=NY-1,PHI=.85,H=[...Array(NY).keys()].map(i=>sliceAgg(C,APP.t-(KN-i)));
+  const eps=H[KN].D.reduce((a,b)=>a+b,0)/NS*.01+1e-6,L=H.map(h=>Array.from(h.D,d=>Math.log(d+eps)));
+  const lr=(a,b)=>Math.log((a+1e-6)/(b+1e-6));
+  const X=(k,s)=>[L[k][s]-L[k-1][s],L[k-1][s]-L[k-2][s],H[k].E[s]-H[k-1].E[s],lr(H[k].An[s],H[k-1].An[s]),lr(H[k].Pn[s],H[k-1].Pn[s]),H[k].E[s]];
+  const Ds=[...H[KN].D].sort((a,b)=>a-b),lo=Ds[Math.floor(NS*.2)]*.3,ok=[...Array(NS).keys()].filter(s=>H[2].D[s]>=lo);
+  const fit=(k0,k1)=>{const A=[],y=[];for(let k=k0;k<=k1;k++)for(const s of ok){const x=X(k,s);A.push(x);y.push(L[k+1][s]-L[k][s]-PHI*x[0])}return ridge(A,y,30)};
+  const pred=(m,b,x)=>PHI*x[0]+b*predict(m,x);
+  const mae=(k,f)=>ok.reduce((a,s)=>a+Math.abs(L[k+1][s]-L[k][s]-f(X(k,s))),0)/ok.length;
+  // β 선택: 최근 1년을 검증 구간으로 두고(학습 k≤KN-2) 보정항 가중치 선택 — 감쇠 추세(β=0) 대비 3% 이상 좋아질 때만 사용
+  const mt=fit(2,KN-2),vErr=b=>mae(KN-1,x=>pred(mt,b,x));let beta=0;
+  for(const b of[.25,.5,.75,1])if(vErr(b)<vErr(beta)&&vErr(b)<vErr(0)*.97)beta=b;
+  const test={ai:vErr(beta),trend:mae(KN-1,x=>x[0]),flat:mae(KN-1,()=>0)};
+  const m=fit(2,KN-1),paths=[],f5=[];
+  for(let s=0;s<NS;s++){const x5=X(KN,s);f5.push(x5);
+    let l=L[KN][s],g1=x5[0],g2=x5[1],e=H[KN].E[s],de=x5[2],fa=x5[3],fp=x5[4];const path=[];
+    for(let j=0;j<5;j++){const g=clamp(pred(m,beta,[g1,g2,de,fa,fp,e]),-.3,.3);l+=g;g2=g1;g1=g;e=clamp(e+de,0,.8);fa*=.5;fp*=.8;path.push({D:Math.max(0,Math.exp(l)-eps),E:e})}
+    paths.push(path)}
+  C.s2={H,KN,m,beta,phi:PHI,test,nTrain:m.n,paths,f5,facGain:Array.from(H[KN].Fn,(v,j)=>Math.round(v-H[KN-2].Fn[j]))};
+}
+function future(C){const h=APP.h,s1=C.s1,s2=C.s2,R=new Float64Array(NS),Ef=new Float64Array(NS);
+  for(let j=0;j<NS;j++){const p=s2.paths[j][h-1];R[j]=s1.D[j]>1e-9?p.D/s1.D[j]:1;Ef[j]=p.E}
+  const fG=new Float64Array(NP),fE=new Float64Array(NP),Df=new Float64Array(NS),DEf=new Float64Array(NS),Bf=new Float64Array(NS);
+  for(let i=0;i<NP;i++){const j=PAIRS[i].slice,e0=s1.D[j]>0?s1.DE[j]/s1.D[j]:0,tot=(s1.fG[i]+s1.fE[i])*R[j];
+    let fe=Math.min(tot,s1.fE[i]*R[j]*(e0>0?Ef[j]/e0:1));fE[i]=fe;fG[i]=tot-fe;Df[j]+=tot;DEf[j]+=fe;Bf[j]+=fG[i]*s1.mG[i]/72+fE[i]*s1.mE[i]/48}
+  let totDf=0,totBf=0,totEf=0;for(let j=0;j<NS;j++){totDf+=Df[j];totBf+=Bf[j];totEf+=DEf[j]}
+  C.fut={R,Ef,fG,fE,Df,DEf,Bf,totDf,totBf,eShare:totEf/totDf}}
+/* ---------- 3단계: 검토 지역 선정 (최적화) ---------- */
+function stage3(C){
+  const P=APP.params,al=P.alpha,s1=C.s1,fu=C.fut;
+  const wG=new Float64Array(NP),wE=new Float64Array(NP),nG=new Float64Array(NP),nE=new Float64Array(NP),uG=new Float64Array(NP),uE=new Float64Array(NP);
+  for(let i=0;i<NP;i++){nG[i]=s1.fG[i]/72;nE[i]=s1.fE[i]/48;uG[i]=fu.fG[i]/72;uE[i]=fu.fE[i]/48;wG[i]=al*nG[i]+(1-al)*uG[i];wE[i]=al*nE[i]+(1-al)*uE[i]}
+  const work=C.fac.map(f=>Object.assign({},f)),facsOf=ri=>work.filter(f=>f.road===ri);
+  const mG=new Float64Array(NP),mE=new Float64Array(NP),tG=new Float64Array(NP),tE=new Float64Array(NP);
+  ROADS.forEach((r,ri)=>minDistRoad(ri,facsOf(ri),mG,mE));
+  const cost=(ri,aG,aE,gG,gE)=>{let c=0;for(const i of PR[ri])c+=aG[i]*gG[i]+aE[i]*gE[i];return c};
+  let J0=0,Jn0=0,Jf0=0;ROADS.forEach((r,ri)=>{J0+=cost(ri,wG,wE,mG,mE);Jn0+=cost(ri,nG,nE,mG,mE);Jf0+=cost(ri,uG,uE,mG,mE)});
+  const addGain=(ri,s)=>{let g=0;for(const i of PR[ri]){const d=det(i,ri,s);if(d<mG[i])g+=wG[i]*(mG[i]-d);if(d<mE[i])g+=wE[i]*(mE[i]-d)}return g};
+  const moveGain=(ri,s,from)=>{minDistRoad(ri,facsOf(ri).filter(f=>f!==from).concat([{s,type:'cw'}]),tG,tE);
+    let g=0;for(const i of PR[ri])g+=wG[i]*(mG[i]-tG[i])+wE[i]*(mE[i]-tE[i]);return g};
+  const actions=[],excRaw=[];
+  for(let it=0;it<P.K;it++){let best=null;
+    ROADS.forEach((r,ri)=>{const fs=facsOf(ri);
+      for(let s=r.from+50;s<r.to;s+=50){if(fs.some(f=>Math.abs(f.s-s)<25))continue;
+        const conf=fs.filter(f=>Math.abs(f.s-s)<P.minSp);let c;
+        if(!conf.length)c={kind:'A',ri,s,g:addGain(ri,s)};
+        else if(conf.length===1&&conf[0].type==='cw'&&conf[0].status==='exist')c={kind:'B',ri,s,from:conf[0],g:moveGain(ri,s,conf[0])};
+        else{if(it===0)excRaw.push({kind:'X',ri,s,conf:conf.map(f=>({type:f.type,s:f.s})),g:addGain(ri,s)});continue}
+        if(!best||c.g>best.g)best=c}});
+    if(!best||best.g<J0*.004)break;
+    const ri=best.ri,bN=cost(ri,nG,nE,mG,mE),bF=cost(ri,uG,uE,mG,mE);
+    if(best.kind==='A')work.push({id:'P'+it,road:ri,s:best.s,type:'cw',status:'new'});
+    else{best.fromS=best.from.s;best.fromId=best.from.id;best.from.s=best.s;best.from.status='moved';delete best.from}
+    minDistRoad(ri,facsOf(ri),mG,mE);best.gN=bN-cost(ri,nG,nE,mG,mE);best.gF=bF-cost(ri,uG,uE,mG,mE);actions.push(best)}
+  excRaw.sort((a,b)=>b.g-a.g);
+  const maxG=actions.length?Math.max(...actions.map(a=>a.g)):0,exc=[];
+  for(const e of excRaw){if(exc.length>=3||e.g<Math.max(J0*.004,maxG*.25))break;
+    if(exc.some(x=>x.ri===e.ri&&Math.abs(x.s-e.s)<150)||actions.some(a=>a.ri===e.ri&&Math.abs(a.s-e.s)<150))continue;exc.push(e)}
+  const agg={};
+  for(let i=0;i<NP;i++){const f=s1.argE[i];if(!f)continue;const a=agg[f.id]||(agg[f.id]={f,eN:0,eF:0,tF:0});a.eN+=s1.fE[i];a.eF+=fu.fE[i];a.tF+=fu.fE[i]+fu.fG[i]}
+  const ops=Object.values(agg).filter(a=>a.tF>0&&a.eF/a.tF>=P.opTh&&!actions.some(x=>x.kind==='B'&&x.fromId===a.f.id))
+    .map(a=>Object.assign(a,{score:a.eF*Math.max(1,a.eF/(a.eN||1))})).sort((a,b)=>b.score-a.score).slice(0,3);
+  const Bs=[...s1.B].sort((a,b)=>a-b),medB=Bs[Math.floor(NS*.6)],Ds=[...s1.D].sort((a,b)=>a-b),loD=Ds[Math.floor(NS*.25)];
+  const near=(ri,s)=>actions.concat(exc).some(a=>a.ri===ri&&Math.abs(a.s-s)<150),mon=[];
+  [...Array(NS).keys()].filter(j=>s1.B[j]<=medB&&s1.D[j]>=loD&&fu.R[j]>=1+P.monTh).sort((a,b)=>(fu.Bf[b]-s1.B[b])-(fu.Bf[a]-s1.B[a]))
+    .forEach(j=>{const sl=SLICES[j];if(mon.length>=3||near(sl.ri,sl.sc)||mon.some(m=>SLICES[m].ri===sl.ri&&Math.abs(SLICES[m].sc-sl.sc)<150))return;mon.push(j)});
+  C.s3={actions,exc,ops,mon,J0,redN:actions.reduce((a,x)=>a+x.gN,0)/Jn0,redF:actions.reduce((a,x)=>a+x.gF,0)/Jf0};
+}
+/* ---------- 4단계: 의사결정 큐 ---------- */
+const FT={int:'교차로 횡단보도',cw:'횡단보도',ov:'육교',ug:'지하보도'};
+const KIND={A:{n:'신설 검토',c:'var(--A)'},B:{n:'이설 검토',c:'var(--B)'},X:{n:'예외 검토',c:'var(--X)'},C:{n:'운영 개선',c:'var(--C)'},Z:{n:'중장기 모니터링',c:'var(--Z)'}};
+const OPTS={A:['미결정','신설 확정','운영개선으로 전환','유지(조치 없음)','보류·현장조사'],B:['미결정','이설 확정','예외 설치 검토로 전환','유지(조치 없음)','보류·현장조사'],
+  X:['미결정','예외 설치 심의 상정','대체시설 개선','유지(조치 없음)','보류·현장조사'],C:['미결정','운영개선 확정','유지(조치 없음)','보류·현장조사'],Z:['미결정','모니터링 지정','유지(조치 없음)']};
+function zoneStats(C,ri,s,rad=75){const r=ROADS[ri];let D=0,DE=0,Df=0,DEf=0;
+  for(let k=0;k<r.nS;k++){const j=r.s0+k;if(Math.abs(SLICES[j].sc-s)<=rad){D+=C.s1.D[j];DE+=C.s1.DE[j];Df+=C.fut.Df[j];DEf+=C.fut.DEf[j]}}
+  return{R:D>0?Df/D:1,E:D>0?DE/D:0,Ef:Df>0?DEf/Df:0}}
+function buildQueue(C){
+  const s3=C.s3,h=APP.h,q=[],n={A:0,B:0,X:0,C:0,Z:0};
+  s3.actions.forEach(a=>{const z=zoneStats(C,a.ri,a.s),k=a.kind;n[k]++;
+    const rec=k==='A'?(z.R>=1.05?'현재 필요도 높음 + 미래 수요 증가 예상 + 설치 가능 → 우선 재검토':'현재 우회부담 큼 + 간격 기준 충족 → 신설 검토')
+      :`기존 횡단보도(${a.fromS}m)와 ${Math.abs(a.s-a.fromS)}m — 신설 대신 기존 횡단보도 이설 검토`;
+    q.push({key:`${k}:${code(a.ri,a.s)}`,kind:k,no:n[k],ri:a.ri,s:a.s,fromS:a.fromS,fromId:a.fromId,code:code(a.ri,a.s),rec,
+      mt:[['우회부담(현재)',sg(-a.gN/C.s1.totB,1)],[`우회부담(${h}년 후)`,sg(-a.gF/C.fut.totBf,1)],['수요',sg(z.R-1)],['고령',pc(z.E)+'→'+pc(z.Ef)]]})});
+  s3.exc.forEach(e=>{const z=zoneStats(C,e.ri,e.s);n.X++;
+    const cf=e.conf.map(c=>`${FT[c.type]}(${c.s}m)와 ${Math.abs(c.s-e.s)}m`).join(', '),hasOv=e.conf.some(c=>c.type==='ov'||c.type==='ug');
+    q.push({key:`X:${code(e.ri,e.s)}`,kind:'X',no:n.X,ri:e.ri,s:e.s,code:code(e.ri,e.s),
+      rec:cf+' — 간격 기준 미달 → '+(hasOv&&z.Ef>=.2?'고령자 계단 부담: 평면횡단 예외 설치 또는 승강기 등 대체시설 개선 검토':'예외 설치 여부 교통안전심의 검토'),
+      mt:[['잠재 감소효과',sg(-e.g/s3.J0,1)],['수요',sg(z.R-1)],['고령',pc(z.E)+'→'+pc(z.Ef)]]})});
+  s3.ops.forEach(o=>{const f=o.f;n.C++;
+    q.push({key:`C:${f.id}`,kind:'C',no:n.C,ri:f.road,s:f.s,code:code(f.road,f.s)+' '+FT[f.type],
+      rec:(f.type==='ov'||f.type==='ug')?'고령 이용 비중 증가 → 승강기 설치 등 접근성 개선 검토':'위치는 적절하나 고령 이용 증가 → 보행신호 시간 연장·잔여시간 표시 등 운영 개선',
+      mt:[[`고령 이용 비중(${h}년 후)`,pc(o.eF/o.tF)],['고령 이용 변화',sg(o.eF/(o.eN||1)-1)]]})});
+  s3.mon.forEach(j=>{const sl=SLICES[j],s=Math.round(sl.sc/50)*50;n.Z++;
+    q.push({key:`Z:${code(sl.ri,s)}`,kind:'Z',no:n.Z,ri:sl.ri,s,j,code:code(sl.ri,s),rec:'현재 수요는 크지 않지만 향후 수요 증가 예상 → 중장기 모니터링',
+      mt:[[`수요(${h}년)`,sg(C.fut.R[j]-1)],['미래 고령',pc(C.fut.Ef[j])]]})});
+  C.queue=q;
+}
+/* ---------- 계산 캐시 ---------- */
+function compute(C,upto){
+  const k1=APP.t+'|'+APP.params.ovE+'|'+C.fac.map(f=>f.s).join(',');
+  if(C.k1!==k1){stage1(C);C.k1=k1;C.kf=null}
+  if(upto<2)return;
+  if(C.k2!==APP.t){stage2(C);C.k2=APP.t;C.kf=null}
+  const kf=k1+'|'+APP.h;if(C.kf!==kf){future(C);C.kf=kf;C.k3=null}
+  if(upto<3)return;
+  const p=APP.params,k3=kf+'|'+p.K+'|'+p.minSp+'|'+p.alpha;if(C.k3!==k3){stage3(C);buildQueue(C);C.k3=k3}
+}
+
+/* =====================================================================
+   5. 화면 공통 조각
+   ===================================================================== */
+const RAMPS={det:['#fff6d6','#ffb000','#e1251b','#7a0d0d'],el:['#e6eef8','#5d8fc9','#0050a0','#00244d'],cw:['#e3f4ea','#4dbb86','#00804a','#00381f']};
+const METRIC={det:{n:'평균 우회시간',u:v=>f1(v)+'분',d:'횡단 1회당 가장 가까운 횡단시설까지 돌아가는 추가 시간'},
+  el:{n:'고령 보행 비중',u:v=>pc(v,1),d:'잠재 횡단 흐름 중 고령자 비중'},
+  cw:{n:'단일로 횡단보도',u:v=>v+'곳',d:'교차로 외 횡단보도 수 (분석 구역 기준)'}};
+function metricVal(C,m){return m==='det'?C.s1.det:m==='el'?C.s1.eShare:C.s1.nCw}
+function segs(cur,opts,attr){return`<div class="seg">${opts.map(o=>`<button class="${String(cur)===String(o[0])?'on':''}" data-${attr}="${o[0]}">${o[1]}</button>`).join('')}</div>`}
+function heat(v){return ramp(['#ffe066','#ff8a00','#e1251b','#7a0d0d'],v)}
+function districtSVG(C,o){
+  const s1=C.s1,fu=C.fut,st=s1.st,L=o.layer,O=o.overlay,h=APP.h;let g='';
+  const zc={res:'#7bc47f',old:'#ffb000',com:'#ff6a3d',new:'#8f5cff',park:'#2e9e5b',mix:'#9aa3ad'};
+  C.cells.forEach(c=>{const x=st[c.id],X=c.c*100+3,Y=c.r*100+3;let col,op;
+    if(L==='base'){col=zc[c.zone];op=c.zone==='park'?.4:.25}
+    else{const e=L==='el'?x.el:clamp(x.el+c.eg*h,0,.6);col='#0050a0';op=clamp((e-.05)/.4,0,1)*.85+.03}
+    g+=`<g><rect x="${X}" y="${Y}" width="94" height="94" fill="#fff" stroke="#cdd2d7"/><rect x="${X}" y="${Y}" width="94" height="94" fill="${col}" fill-opacity="${op.toFixed(3)}"/><title>${ZN[c.zone]} · 생활인구 ${f0(x.pop)} · 고령 ${pc(x.el)}</title></g>`;
+    const gl=[];if(x.fac.station)gl.push(['역','#0050a0']);if(x.fac.hospital>=1)gl.push(['병','#e1251b']);if(x.fac.senior>=1)gl.push(['노','#ff8a00']);if(x.fac.school>=1)gl.push(['학','#00995a']);
+    gl.forEach((q,k)=>{const gx=c.c*100+16+k*23,gy=c.r*100+18;g+=`<g pointer-events="none"><rect x="${gx-10}" y="${gy-10}" width="20" height="20" fill="${q[1]}" stroke="#0d0f12" stroke-width="1.5"/><text x="${gx}" y="${gy+4.5}" text-anchor="middle" font-size="12" fill="#fff" font-weight="800">${q[0]}</text></g>`});
+    if(x.fac.bus)g+=`<rect x="${c.c*100+80}" y="${c.r*100+80}" width="8" height="8" fill="#0d0f12" pointer-events="none"/>`});
+  ROADS.forEach(r=>{g+=r.dir==='h'?`<rect x="${r.from}" y="${r.pos-18}" width="${r.to-r.from}" height="36" fill="#1b1e22"/>`:`<rect x="${r.pos-18}" y="${r.from}" width="36" height="${r.to-r.from}" fill="#1b1e22"/>`});
+  ROADS.forEach(r=>{const a=r.dir==='h'?[r.from,r.pos,r.to,r.pos]:[r.pos,r.from,r.pos,r.to];g+=`<line x1="${a[0]}" y1="${a[1]}" x2="${a[2]}" y2="${a[3]}" stroke="#ffcc00" stroke-width="1.6" stroke-dasharray="16 12" opacity=".55"/>`});
+  let maxB=0;for(let j=0;j<NS;j++)maxB=Math.max(maxB,s1.B[j],fu.Bf[j]);
+  const sel=APP.sel;
+  SLICES.forEach((sl,j)=>{const r=ROADS[sl.ri];let fill='#000',op=0;
+    if(O==='now'||O==='fut'){const v=(O==='now'?s1.B[j]:fu.Bf[j])/maxB;fill=heat(v);op=v>.02?.3+.7*Math.sqrt(v):0}
+    else if(O==='grow'&&s1.D[j]>1e-6){const d=fu.R[j]-1;fill=d>=0?'#e1251b':'#3d8bff';op=clamp(Math.abs(d)/.3,0,1)*.95}
+    const[x,y,w,hh]=r.dir==='h'?[sl.sc-24,r.pos-14,48,28]:[r.pos-14,sl.sc-24,28,48],on=sel&&sel.type==='slice'&&sel.j===j;
+    g+=`<rect class="sl" data-j="${j}" x="${x}" y="${y}" width="${w}" height="${hh}" fill="${fill}" fill-opacity="${op.toFixed(3)}" ${on?'stroke="#ffcc00" stroke-width="5"':''}><title>${sliceName(j)} · 수요 ${f0(s1.D[j])} · 우회부담 ${f0(s1.B[j])} → ${f0(fu.Bf[j])}</title></rect>`});
+  C.fac.forEach(f=>{const r=ROADS[f.road],hz=r.dir==='h';
+    if(f.type==='cw'){for(let k=-2;k<=2;k++){const o2=k*6;g+=hz?`<rect x="${f.s+o2-1.5}" y="${r.pos-16}" width="3" height="32" fill="#fff" pointer-events="none"/>`:`<rect x="${r.pos-16}" y="${f.s+o2-1.5}" width="32" height="3" fill="#fff" pointer-events="none"/>`}
+      if(f.added)g+=hz?`<rect x="${f.s-17}" y="${r.pos-21}" width="34" height="42" fill="none" stroke="#ffcc00" stroke-width="3" pointer-events="none"/>`:`<rect x="${r.pos-21}" y="${f.s-17}" width="42" height="34" fill="none" stroke="#ffcc00" stroke-width="3" pointer-events="none"/>`}
+    else if(f.type==='ov'||f.type==='ug'){const da=f.type==='ug'?'stroke-dasharray="5 4"':'',lab=f.type==='ov'?'육교':'지하';
+      g+=hz?`<g pointer-events="none"><rect x="${f.s-13}" y="${r.pos-36}" width="26" height="72" fill="#fff" stroke="#0d0f12" stroke-width="2.5" ${da}/><text x="${f.s}" y="${r.pos+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#0d0f12" writing-mode="tb">${lab}</text></g>`
+        :`<g pointer-events="none"><rect x="${r.pos-36}" y="${f.s-13}" width="72" height="26" fill="#fff" stroke="#0d0f12" stroke-width="2.5" ${da}/><text x="${r.pos}" y="${f.s+4}" text-anchor="middle" font-size="11" font-weight="800" fill="#0d0f12">${lab}</text></g>`}});
+  if(o.markers)C.queue.forEach(it=>{const r=ROADS[it.ri],hz=r.dir==='h',col={A:'#e1251b',B:'#0050a0',X:'#7b2cbf',C:'#00995a',Z:'#ff8a00'}[it.kind];
+    const P=s=>hz?[s,r.pos]:[r.pos,s],[x,y]=P(it.s),on=sel&&sel.type==='item'&&sel.key===it.key;
+    if(it.kind==='B'){const[ox,oy]=P(it.fromS);g+=`<line x1="${ox}" y1="${oy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="5" stroke-dasharray="9 6" pointer-events="none"/><rect x="${ox-12}" y="${oy-12}" width="24" height="24" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>`}
+    const[mx,my]=it.kind==='C'?[x+32,y-32]:[x,y],R=21;
+    const shape=it.kind==='X'?`<rect x="${mx-R}" y="${my-R}" width="${2*R}" height="${2*R}" transform="rotate(45 ${mx} ${my})" fill="${col}" stroke="#0d0f12" stroke-width="3"/>`
+      :it.kind==='C'?`<circle cx="${mx}" cy="${my}" r="${R}" fill="${col}" stroke="#0d0f12" stroke-width="3"/>`
+      :it.kind==='Z'?`<rect x="${mx-R}" y="${my-R}" width="${2*R}" height="${2*R}" fill="#fff" stroke="${col}" stroke-width="4" stroke-dasharray="6 4"/>`
+      :`<rect x="${mx-R}" y="${my-R}" width="${2*R}" height="${2*R}" fill="${col}" stroke="#0d0f12" stroke-width="3"/>`;
+    g+=`<g class="mk" data-key="${esc(it.key)}">${on?`<rect x="${mx-31}" y="${my-31}" width="62" height="62" fill="none" stroke="#ffcc00" stroke-width="5"/>`:''}${shape}<text x="${mx}" y="${my+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${it.kind==='Z'?col:'#fff'}" font-family="IBM Plex Mono,monospace">${it.kind}${it.no}</text><title>${KIND[it.kind].n} · ${esc(it.code)}</title></g>`});
+  ROADS.forEach(r=>{const[x,y]=r.dir==='h'?[r.to-8,r.pos-24]:[r.pos+24,r.to-10];g+=`<text x="${x}" y="${y}" ${r.dir==='h'?'text-anchor="end"':''} font-size="13" font-weight="800" fill="#0d0f12" font-family="IBM Plex Mono,monospace" pointer-events="none">${r.id} ${r.name}</text>`});
+  return`<svg class="dmap" viewBox="-10 -10 1620 1020" role="img" aria-label="${esc(C.name)} 분석 구역 지도">${g}</svg>`;
+}
+function mapLegend(markers){
+  const ov=APP.ov==='grow'?'<span><i style="background:#3d8bff"></i>수요 감소</span><span><i style="background:#e1251b"></i>수요 증가</span>'
+    :`<span><i style="background:${heat(.1)}"></i>우회부담 낮음</span><span><i style="background:${heat(1)}"></i>높음</span>`;
+  const mk=markers?Object.entries(KIND).map(([k,v])=>`<span><i style="background:${v.c};${k==='C'?'border-radius:50%':''}${k==='X'?'transform:rotate(45deg)':''}"></i>${k} ${v.n}</span>`).join(''):'';
+  return`<div class="legend">${ov}<span><i style="background:repeating-linear-gradient(90deg,#1b1e22 0 2px,#fff 2px 5px)"></i>횡단보도 (교차로는 기본 설치)</span><span><i style="background:#fff"></i>육교·지하보도</span><span>역·병(병원)·노(노인시설)·학(학교)</span>${mk}</div>`}
+function reasons(C,j){
+  const[g1,g2,dE,fa,fp,E]=C.s2.f5[j],out=[];
+  if(g1>.015&&g2>.015)out.push('최근 2년 연속 횡단수요 상승');else if(g1>.015)out.push('최근 1년 횡단수요 상승');else if(g1<-.015)out.push('최근 횡단수요 감소');
+  if(dE>.006)out.push(`고령 이용 비중 증가 (연 +${(dE*100).toFixed(1)}%p)`);
+  const fc=C.s2.facGain[j];if(fc>0)out.push(`주변 노인시설·병원 증가 (최근 2년 +${fc}곳)`);else if(fa>.03)out.push('주변 유인시설 증가');
+  if(fp>.03)out.push('주변 생활인구 증가');else if(fp<-.02)out.push('주변 생활인구 감소');
+  if(E>=.25)out.push(`고령 이용 비중 높음 (${pc(E)})`);
+  const R=C.fut.R[j];return{out,concl:R>=1.08?'향후 횡단수요 증가 가능성 높음':R<=.95?'향후 횡단수요 감소 예상':'현 수준 유지 예상'}}
+function spark(C,j){
+  const hist=C.s2.H.slice(-6).map(h=>h.D[j]),fc=C.s2.paths[j].map(p=>p.D),all=hist.concat(fc),mx=Math.max(...all)*1.12||1;
+  const W=380,Hh=120,px=i=>16+i*(W-32)/(all.length-1),py=v=>Hh-20-v/mx*(Hh-34);
+  const hp=hist.map((v,i)=>`${px(i)},${py(v)}`).join(' '),fp=[hist[5]].concat(fc).map((v,i)=>`${px(i+5)},${py(v)}`).join(' ');
+  const lab=[-5,-4,-3,-2,-1,0,1,2,3,4,5].map((d,i)=>`<text x="${px(i)}" y="${Hh-4}" font-size="10" text-anchor="middle" fill="#5a636e" font-family="IBM Plex Mono,monospace">${d===0?'NOW':(d>0?'+':'')+d}</text>`).join('');
+  return`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto;display:block"><rect x="${px(5)}" y="4" width="${px(10)-px(5)}" height="${Hh-24}" fill="#fff6cc"/><line x1="${px(5)}" y1="4" x2="${px(5)}" y2="${Hh-20}" stroke="#0d0f12" stroke-width="1.5"/><polyline points="${hp}" fill="none" stroke="#0d0f12" stroke-width="3"/><polyline points="${fp}" fill="none" stroke="#0050a0" stroke-width="3" stroke-dasharray="7 5"/><rect x="${px(5+APP.h)-6}" y="${py(fc[APP.h-1])-6}" width="12" height="12" fill="#0050a0" stroke="#0d0f12" stroke-width="2"/>${lab}</svg>`}
+
+/* =====================================================================
+   6. 페이지
+   ===================================================================== */
+/* =====================================================================
+   6-A. 1단계 결과 — 서울 전역 횡단 불일치 지점 (공간분석 산출물)
+        입력: 서울 생활인구(250m)·대중교통·주요시설 → 잠재횡단수요 / 보행 네트워크 최단경로 → 우회부담
+        구 경계: 서울시 행정구역(2015) · 동은 좌표 기준
+   ===================================================================== */
+const REAL={"W":1000,"H":822.7,"mpu":36.933,"gus":[{"n":"도봉구","d":"M686.3,46.7L686.6,55.3L684.9,58.2L684.2,63.9L681.3,74.1L679.2,78.7L677.6,92.9L679.4,101.6L685.3,112.5L685.4,123.2L690.1,132.0L691.7,141.1L690.9,148.4L691.4,152.9L695.0,159.9L695.9,163.5L695.5,170.9L694.3,174.4L694.2,180.7L693.3,184.3L689.1,179.7L685.2,170.2L681.3,174.2L679.7,178.3L674.1,181.1L674.2,185.6L672.4,191.1L670.1,194.7L670.0,197.2L667.4,204.4L662.0,210.5L664.3,213.5L657.5,208.3L653.6,202.1L652.7,196.6L652.7,196.5L645.1,191.4L640.9,180.5L638.8,178.2L628.0,169.6L624.3,167.5L621.5,162.6L616.7,161.1L613.0,157.6L604.8,158.9L598.6,156.8L597.4,155.5L597.0,155.0L596.5,154.6L596.5,154.4L593.3,152.4L592.2,148.0L596.2,126.2L596.2,126.0L597.5,120.0L600.5,120.5L602.3,117.8L599.1,112.2L600.2,103.3L601.6,102.3L601.3,102.0L606.5,97.7L606.7,93.9L601.3,82.5L598.6,81.8L595.7,78.5L594.7,72.7L594.2,70.6L591.5,66.9L585.0,65.5L582.6,54.6L583.2,51.0L582.3,34.0L580.7,29.5L585.7,24.3L585.6,14.3L591.5,12.2L595.7,8.0L599.4,0.0L609.9,1.3L615.4,5.1L618.4,4.0L623.0,5.5L628.7,1.4L632.5,6.3L633.5,15.3L636.6,24.9L639.4,25.6L640.0,28.6L650.3,26.1L654.5,24.2L655.6,22.1L660.7,18.1L665.4,18.3L667.0,23.5L671.6,26.9L676.7,24.1L678.7,21.8L680.5,29.0L681.9,31.4L681.5,40.1L684.2,45.6L686.3,46.7Z","c":[639.9,97.1],"bb":[580.7,0.0,695.9,213.5]},{"n":"은평구","d":"M463.2,216.5L458.3,220.3L455.5,220.5L446.8,225.3L444.0,225.7L440.7,232.0L440.4,235.2L442.8,242.3L442.7,248.8L444.9,263.5L442.6,270.2L443.9,273.3L440.0,278.1L434.0,283.0L428.1,286.6L427.9,290.1L424.2,290.4L422.1,295.9L419.1,296.1L418.8,299.7L422.5,303.3L421.3,309.2L415.9,312.9L413.3,311.8L406.1,315.5L401.9,316.4L395.9,321.8L389.9,330.7L389.5,337.3L390.5,340.3L386.5,343.6L380.6,344.2L380.1,347.1L375.8,351.5L375.6,355.2L373.4,356.7L368.7,355.4L361.8,356.3L361.1,347.6L354.3,343.8L349.8,350.8L349.0,351.6L333.4,370.2L328.0,376.0L328.6,377.7L317.7,368.3L296.6,351.3L289.9,344.4L280.7,333.1L284.3,329.9L287.8,324.5L293.0,324.4L289.2,331.0L289.6,336.8L292.9,339.9L297.9,339.0L305.0,339.9L307.7,338.3L316.1,339.8L319.0,336.9L322.7,336.0L322.6,330.4L321.1,327.4L324.4,322.8L328.0,320.0L326.0,313.4L326.8,307.2L323.5,299.2L324.0,295.9L328.6,294.0L325.0,277.2L324.3,271.6L327.7,262.9L327.9,257.8L331.1,253.2L331.6,248.5L336.1,247.8L337.0,242.9L340.6,239.2L340.7,235.1L339.4,231.5L344.2,226.2L344.5,216.9L341.0,212.3L339.7,206.7L340.5,204.7L349.5,198.9L350.4,197.1L347.7,189.2L349.4,184.7L352.9,171.7L347.8,169.4L342.0,165.8L343.7,162.9L346.8,164.0L353.0,169.2L356.4,170.4L381.2,166.4L388.4,160.3L394.6,154.5L400.6,153.5L408.9,151.0L412.4,147.6L415.5,140.2L419.5,134.6L424.2,131.3L429.7,130.0L437.2,126.8L438.0,133.1L441.1,134.2L442.5,136.8L446.3,139.7L453.4,140.8L460.0,146.1L461.7,155.2L461.8,160.5L464.6,164.3L464.3,170.4L465.2,178.3L466.9,180.4L470.8,193.5L473.0,197.4L474.9,205.1L470.8,209.2L466.5,215.6L463.2,216.5Z","c":[388.2,247.5],"bb":[280.7,126.8,474.9,377.7]},{"n":"동대문구","d":"M732.3,283.3L732.5,285.2L732.7,286.0L732.7,286.2L732.7,286.3L733.4,291.3L735.5,296.7L736.4,302.8L735.7,304.6L731.6,309.5L729.4,312.2L728.4,318.9L728.4,319.4L728.4,319.8L728.4,320.0L731.1,328.1L731.5,329.8L731.4,331.4L731.2,332.6L731.1,332.8L731.1,332.9L731.1,332.9L730.9,333.3L730.9,333.3L730.9,333.4L730.9,333.5L730.8,333.6L730.8,333.7L730.8,333.8L730.5,334.9L730.3,335.6L730.4,336.0L730.5,336.9L731.1,338.0L731.2,338.0L731.3,338.1L731.5,338.2L731.6,338.2L731.7,338.3L731.8,338.4L731.9,338.4L731.9,338.4L731.9,338.4L731.9,338.4L731.9,338.5L732.3,338.8L733.0,339.9L734.8,344.0L734.9,344.0L735.0,344.2L735.1,344.3L735.1,344.4L735.4,345.0L735.4,345.2L735.4,345.2L736.0,345.9L736.1,346.0L735.4,348.9L735.3,349.2L734.9,350.6L734.9,350.7L735.8,351.9L736.4,352.8L736.6,353.0L737.0,353.7L737.0,353.7L739.1,356.8L739.1,356.8L739.1,356.9L739.1,356.9L739.1,357.0L739.9,358.1L744.5,364.7L744.6,364.8L744.9,366.0L744.9,366.0L745.1,366.8L745.1,366.9L745.1,367.0L745.1,367.0L745.7,372.8L745.7,372.8L745.8,373.0L746.7,382.5L746.7,382.5L747.0,385.2L747.0,386.9L749.2,390.0L749.4,390.1L749.3,390.1L748.8,392.0L746.2,402.0L744.2,405.1L740.2,411.1L736.1,423.8L736.1,423.8L735.5,425.9L735.4,426.0L731.8,424.1L702.9,418.9L677.1,394.6L662.6,386.8L653.7,386.6L653.6,388.9L647.7,389.7L644.2,391.6L641.5,394.2L637.2,396.4L628.6,394.5L625.0,392.0L621.3,392.6L618.4,390.0L618.3,390.0L618.0,379.6L618.0,379.4L618.0,378.0L617.9,376.2L617.8,373.3L617.8,372.5L617.8,371.6L618.0,371.3L618.1,371.0L618.1,370.5L618.2,370.3L618.2,370.3L618.3,370.3L618.3,370.2L619.1,369.5L619.5,369.2L619.5,369.2L619.5,369.2L619.6,369.2L620.1,368.7L620.8,368.1L621.1,367.9L622.2,366.9L622.6,366.6L623.7,365.7L625.8,363.8L625.9,363.7L631.7,358.7L631.8,358.6L631.8,358.6L632.7,357.8L633.1,357.5L635.7,353.8L636.5,352.8L636.6,352.6L637.0,351.8L637.0,351.7L637.1,351.4L637.4,351.1L637.5,350.9L637.6,350.8L637.6,350.7L637.9,350.2L638.0,350.0L638.0,349.9L638.0,349.7L638.1,349.5L638.2,349.4L638.2,349.5L638.3,349.5L638.3,349.4L638.8,349.2L638.8,349.1L639.1,348.9L639.1,348.9L639.2,348.9L639.3,348.8L639.6,348.5L639.7,348.5L639.7,348.5L639.6,348.3L639.5,348.2L639.5,348.2L639.4,348.1L639.3,348.1L642.9,343.7L643.5,343.0L643.8,342.6L644.4,341.9L644.5,341.8L644.9,341.4L645.0,341.3L645.2,341.1L645.2,341.0L648.6,336.4L649.2,335.1L649.3,335.0L649.2,334.2L649.2,334.2L649.2,334.1L649.2,334.0L649.0,332.1L649.1,331.9L651.9,331.8L654.9,331.7L658.5,321.7L659.9,319.5L660.6,318.7L660.8,318.8L660.8,318.9L662.5,316.0L662.5,316.0L663.1,315.8L663.2,315.7L669.2,316.3L669.5,316.3L669.5,316.3L669.5,316.3L670.0,316.1L671.3,315.5L671.9,316.1L674.2,317.3L675.5,316.9L679.7,310.9L680.3,308.4L680.3,308.3L680.5,307.9L681.4,306.1L684.8,301.8L686.3,303.9L686.9,304.9L699.2,300.8L703.8,302.1L705.7,298.0L706.0,297.6L706.2,296.8L706.1,296.1L706.9,295.0L707.6,294.7L707.7,294.8L709.3,292.5L710.5,290.7L710.5,290.6L710.7,290.6L710.9,290.6L711.0,290.5L711.1,290.4L711.0,290.2L711.1,289.9L711.1,289.9L711.2,289.8L713.2,289.5L713.3,289.5L717.8,287.7L719.0,288.8L723.5,286.3L723.6,286.2L726.7,284.9L726.7,284.9L727.5,284.5L727.7,284.3L729.4,283.4L729.5,283.4L729.7,283.4L729.9,283.4L730.4,284.1L730.5,284.1L730.6,284.1L730.6,284.1L731.0,283.1L731.1,282.8L732.3,282.3L732.3,283.1L732.3,283.3Z","c":[693.6,359.7],"bb":[617.8,282.3,749.4,426.0]},{"n":"동작구","d":"M458.8,560.7L460.5,561.6L469.8,566.2L478.8,574.1L483.7,577.1L491.1,579.6L503.4,585.6L509.3,586.8L510.3,587.0L511.2,587.0L515.7,587.0L515.7,592.9L514.3,594.1L516.0,598.6L519.6,600.6L527.6,607.2L525.5,610.2L523.7,612.7L521.7,615.8L521.5,625.3L521.5,626.9L521.1,631.2L521.1,631.9L521.1,634.5L521.0,634.6L519.9,646.7L518.8,677.5L511.0,677.1L501.1,678.5L492.1,681.0L491.5,677.6L488.0,677.3L486.2,674.6L485.5,673.5L482.1,670.3L477.5,667.6L476.4,663.9L471.8,659.6L469.5,656.3L471.7,651.4L471.5,650.7L471.6,641.1L468.8,634.4L468.8,634.4L470.3,632.4L470.3,632.2L470.2,628.2L467.6,625.6L464.4,626.0L460.9,630.9L452.4,634.6L451.9,635.0L447.1,630.3L442.0,628.6L440.2,626.9L439.1,625.8L436.3,624.8L435.8,624.6L430.0,627.5L429.8,627.6L428.3,629.5L427.9,629.7L425.4,630.4L419.0,628.2L418.5,628.5L418.5,628.5L418.5,628.9L418.1,629.2L417.9,629.4L417.3,630.2L417.1,630.1L410.9,630.9L408.1,628.5L404.4,627.4L401.1,628.1L401.0,627.9L398.5,627.1L398.5,627.0L395.4,624.8L394.9,624.8L391.7,622.4L391.6,622.3L390.2,621.6L390.0,621.6L389.7,621.7L386.2,627.0L386.1,627.1L386.0,627.2L385.9,627.3L383.6,631.9L383.6,631.9L382.8,634.3L382.7,634.3L381.3,637.0L376.5,636.4L376.4,636.4L369.0,636.3L368.3,636.4L363.4,638.2L359.0,640.9L358.2,641.4L355.1,644.3L354.8,644.7L353.3,646.1L353.2,646.2L353.0,646.6L352.9,646.7L338.2,652.1L331.2,651.9L331.6,651.4L338.4,640.8L339.0,639.9L353.5,617.7L354.1,617.6L356.0,617.3L356.0,617.3L357.5,617.1L358.1,617.1L369.9,614.0L372.0,611.2L372.0,610.3L372.1,606.6L372.1,606.6L372.2,606.6L373.2,603.4L373.7,602.0L384.2,569.0L384.2,569.0L384.6,568.8L387.6,568.2L387.6,568.1L387.5,567.1L387.7,567.1L388.0,564.5L387.5,563.9L387.3,563.3L387.5,563.2L387.8,559.9L392.9,560.3L401.0,559.8L405.1,558.8L417.4,558.3L442.0,553.6L442.8,553.9L454.3,558.4L458.8,560.7Z","c":[446.9,610.1],"bb":[331.2,553.6,527.6,681.0]},{"n":"금천구","d":"M278.3,649.9L279.0,650.3L280.6,651.4L281.5,652.1L281.7,652.2L282.1,652.6L283.2,653.5L283.5,653.7L286.2,656.2L286.5,656.4L286.8,656.7L287.2,657.0L287.5,657.3L287.9,657.6L288.4,658.0L288.6,658.2L289.4,658.8L289.5,658.9L290.6,660.1L291.1,660.7L291.4,661.2L291.8,661.8L291.8,661.9L292.5,663.0L292.7,663.2L293.0,663.8L294.1,665.5L294.2,665.6L294.9,666.2L295.3,666.5L295.7,666.8L298.2,668.3L298.8,668.6L303.1,669.7L312.7,671.5L314.5,671.0L315.2,670.9L318.1,670.3L321.2,669.6L332.7,667.4L336.1,666.7L347.0,664.7L344.4,668.9L344.4,668.9L346.2,673.0L346.2,673.0L351.8,673.6L350.6,682.7L350.6,682.8L349.3,686.3L345.9,687.5L344.0,688.2L343.2,688.9L343.2,689.1L346.5,695.0L347.6,700.4L347.4,700.8L350.0,702.9L353.2,709.6L356.3,711.1L355.9,711.9L354.9,717.3L355.4,718.1L358.0,722.5L357.1,733.7L362.4,735.3L362.8,735.2L370.6,737.1L373.5,736.9L374.5,737.0L376.6,737.5L376.7,737.6L379.4,744.8L382.8,748.9L386.4,749.8L388.9,754.4L391.6,755.0L391.6,755.2L391.4,756.8L391.2,759.4L386.9,762.3L383.3,767.1L379.1,770.2L378.0,775.4L374.2,779.9L372.0,786.2L369.6,788.0L362.1,787.4L353.0,791.9L350.3,796.0L350.6,799.1L346.0,806.1L340.9,807.1L338.2,805.7L330.7,805.5L330.1,800.1L325.6,796.7L320.6,789.8L323.4,788.9L317.1,771.2L313.5,770.6L310.8,767.4L311.0,764.4L313.8,762.2L309.2,749.2L306.3,751.3L298.5,749.3L297.9,743.9L291.1,738.8L289.8,734.8L290.8,730.0L288.6,727.7L290.3,724.7L297.0,724.4L292.8,718.5L288.1,719.9L286.1,719.1L282.4,714.1L286.8,709.2L283.0,706.0L279.7,701.8L279.6,698.9L271.1,685.6L266.2,675.7L256.1,651.1L259.4,648.5L262.8,650.8L270.1,648.7L272.1,646.9L274.5,648.3L278.3,649.9Z","c":[325.5,725.5],"bb":[256.1,646.9,391.6,807.1]},{"n":"구로구","d":"M274.6,553.2L282.3,559.2L285.6,563.4L286.8,565.4L287.9,565.7L292.0,566.7L294.5,567.5L295.8,569.5L296.8,569.8L299.0,569.8L298.9,570.9L299.2,571.4L299.2,571.4L301.3,574.6L303.2,575.4L304.8,578.6L305.7,581.2L306.0,581.9L307.2,586.1L307.5,586.5L307.7,587.2L308.1,588.3L308.1,588.5L309.1,591.5L309.1,592.2L307.5,592.8L307.4,592.8L307.3,592.9L306.2,597.0L306.6,597.6L307.2,598.7L307.0,599.0L306.8,599.3L306.7,602.0L306.5,602.8L306.4,603.0L306.4,603.2L306.5,605.0L306.6,605.5L306.7,605.6L307.5,606.6L307.7,606.9L307.8,607.0L307.9,607.3L308.1,607.6L309.3,612.2L309.4,612.3L309.4,613.5L309.9,616.0L310.0,616.8L310.0,617.5L310.6,620.3L310.7,621.5L310.9,622.3L310.9,622.4L311.6,625.9L311.8,626.9L312.0,628.0L312.4,629.6L312.6,630.5L313.7,635.4L314.2,637.3L314.7,639.4L315.0,639.9L315.7,640.9L319.1,646.1L319.8,646.6L320.1,646.8L321.4,647.6L322.6,648.4L323.4,648.9L323.8,649.1L327.7,651.2L329.7,654.3L329.1,655.2L328.8,655.7L326.5,659.2L326.4,659.3L325.8,660.3L325.7,660.5L325.5,660.7L325.3,661.1L323.9,663.2L323.3,664.2L323.2,664.4L322.9,664.9L322.7,665.3L322.6,665.5L322.3,666.0L322.3,666.1L322.2,666.4L322.0,666.7L322.0,666.9L321.9,667.1L321.9,667.1L321.4,668.5L321.4,668.6L321.2,669.3L321.2,669.6L318.1,670.3L315.2,670.9L314.5,671.0L312.7,671.5L303.1,669.7L298.8,668.6L298.2,668.3L295.7,666.8L295.3,666.5L294.9,666.2L294.2,665.6L294.1,665.5L293.0,663.8L292.7,663.2L292.5,663.0L291.8,661.9L291.8,661.8L291.4,661.2L291.1,660.7L290.6,660.1L289.5,658.9L289.4,658.8L288.6,658.2L288.4,658.0L287.9,657.6L287.5,657.3L287.2,657.0L286.8,656.7L286.5,656.4L286.2,656.2L283.5,653.7L283.2,653.5L282.1,652.6L281.7,652.2L281.5,652.1L280.6,651.4L279.0,650.3L278.3,649.9L274.5,648.3L272.1,646.9L270.1,648.7L262.8,650.8L266.2,646.2L268.1,641.2L265.8,639.8L259.3,642.1L257.7,638.3L252.5,638.1L250.3,631.9L251.2,624.5L248.0,621.5L245.6,627.6L243.1,628.9L240.9,632.3L234.2,634.6L231.3,637.0L223.2,648.7L217.3,650.7L213.5,658.1L210.6,661.5L205.1,662.3L200.5,660.7L195.5,662.5L194.4,666.1L193.0,685.7L186.9,682.2L182.7,683.1L176.2,680.9L167.9,683.8L168.0,679.8L164.7,675.6L160.5,674.1L151.3,679.1L142.8,678.3L137.5,679.8L135.2,678.2L130.2,678.7L128.4,681.2L129.2,684.9L125.5,687.3L124.2,685.1L119.6,683.1L121.2,678.0L125.8,672.6L128.3,672.5L130.0,669.5L132.4,662.1L131.4,659.7L130.8,650.4L135.5,648.4L140.8,643.7L139.0,636.9L127.4,632.2L119.5,627.2L119.0,623.5L115.8,617.6L118.4,612.4L123.1,613.8L128.2,610.2L131.6,609.1L131.0,604.3L136.2,600.2L136.8,593.1L138.5,589.6L137.8,583.6L147.1,580.5L149.3,581.1L149.8,581.0L150.7,580.6L153.9,581.0L158.8,582.6L158.8,583.1L157.9,587.8L158.4,588.3L158.5,588.4L159.2,589.1L159.8,590.1L160.2,591.3L160.8,592.2L161.1,592.6L163.3,593.9L163.5,594.3L163.6,594.4L163.7,594.5L164.8,594.9L165.0,595.0L165.3,595.7L165.6,596.2L165.9,596.5L166.0,596.6L168.9,598.1L174.2,596.8L176.5,593.6L178.6,593.3L182.0,588.5L185.2,589.7L185.8,590.0L188.8,589.2L191.6,585.4L192.3,584.0L193.0,583.3L194.5,582.6L194.7,582.4L194.8,582.2L195.3,580.5L197.0,578.5L198.4,578.5L198.4,578.6L201.1,580.0L203.0,577.7L207.4,576.2L209.3,575.2L213.8,575.9L217.5,579.1L221.4,577.7L224.0,576.8L226.5,582.0L229.1,586.4L230.8,585.8L232.0,585.3L235.6,583.1L236.9,582.3L237.8,581.6L237.1,582.6L237.0,583.0L235.4,584.8L234.7,585.8L234.7,586.6L234.9,586.8L234.8,588.2L236.7,591.5L237.6,591.5L239.0,591.6L239.3,591.0L239.4,590.7L239.5,590.6L240.3,590.0L241.0,589.9L242.2,590.0L242.5,590.1L243.4,590.5L243.6,590.6L245.1,590.8L248.8,592.1L253.4,589.4L255.4,592.6L256.3,594.0L256.3,594.1L258.1,594.9L258.5,595.2L260.5,596.0L260.9,594.1L260.9,594.0L260.7,593.3L260.8,592.4L261.6,591.1L262.4,588.5L262.8,587.7L263.1,587.0L263.2,586.8L262.6,584.5L262.9,584.3L263.2,584.2L263.8,583.9L263.9,583.4L263.7,582.7L263.3,581.7L262.5,581.3L261.2,580.6L261.2,578.9L261.3,578.8L261.4,578.7L261.4,578.6L261.5,578.5L261.7,578.3L262.4,578.1L263.4,578.6L264.8,578.3L264.9,578.2L265.0,578.1L265.1,577.9L265.3,577.6L264.5,576.0L264.3,575.0L264.3,575.0L264.7,573.8L267.1,574.2L267.2,574.4L268.0,573.5L267.8,573.3L267.2,573.0L266.4,572.9L265.0,571.7L264.3,571.1L263.4,571.7L263.5,572.7L263.6,573.5L263.4,574.0L262.8,574.5L261.7,574.1L261.5,573.5L261.3,573.1L261.5,572.6L261.7,572.4L264.2,569.4L264.2,569.3L266.7,569.0L267.2,568.1L267.3,567.7L267.2,566.6L267.6,565.7L267.8,565.5L270.2,566.5L270.8,566.2L270.2,563.4L270.2,563.2L270.5,560.9L271.6,557.8L272.0,557.6L273.2,556.1L273.4,555.8L273.3,555.4L272.4,554.6L272.3,554.3L272.6,553.7L274.1,554.0L274.8,553.7L274.8,553.6L274.6,553.2Z","c":[219.2,623.6],"bb":[115.8,553.2,329.7,687.3]},{"n":"종로구","d":"M506.0,217.6L506.7,217.5L510.9,217.0L511.0,217.1L513.0,218.0L513.3,218.1L513.5,218.2L513.6,218.2L513.6,218.3L514.6,219.2L514.7,219.6L515.2,221.1L513.8,225.8L518.8,231.5L519.1,232.0L523.4,241.6L522.3,247.3L525.6,257.1L527.1,258.6L527.7,259.7L530.5,263.2L529.4,265.5L529.5,266.1L528.2,271.0L528.8,276.8L531.1,278.6L529.3,283.1L530.9,287.0L530.9,291.8L530.7,293.2L528.9,294.3L528.5,294.9L524.2,295.7L520.9,298.5L517.8,299.8L516.3,300.4L515.9,300.9L511.1,302.3L510.5,302.9L509.8,304.4L509.2,304.6L508.6,307.1L508.5,307.2L508.5,308.0L508.1,309.4L507.9,310.0L507.6,310.5L506.9,311.6L507.0,311.8L507.3,312.2L508.3,312.4L509.8,312.3L510.3,312.9L510.8,313.0L511.3,315.0L511.5,315.3L512.6,316.2L513.2,316.3L516.2,317.6L516.5,317.8L516.9,317.9L517.2,318.1L518.3,319.4L518.4,319.4L523.0,321.3L523.9,322.1L525.5,322.3L525.8,322.2L525.8,322.2L526.4,322.0L526.7,322.0L527.7,322.1L528.5,322.6L528.9,323.2L528.8,323.4L529.3,324.1L529.3,324.3L529.5,324.9L529.7,325.6L530.7,327.2L531.6,327.2L534.4,329.3L535.1,329.6L536.7,331.6L547.2,330.3L547.2,330.4L550.5,329.7L550.8,329.4L550.9,329.3L551.2,328.8L551.4,328.6L551.6,328.6L552.6,328.8L553.2,329.1L553.4,329.1L553.9,329.1L554.2,329.1L554.8,328.8L555.0,328.8L555.3,328.8L556.9,328.6L557.0,328.6L557.2,328.4L557.4,328.4L557.9,328.3L558.3,328.1L558.8,328.0L559.5,328.0L559.6,328.1L559.6,328.1L559.8,328.1L560.6,328.4L562.0,328.7L562.3,328.8L563.6,328.5L563.8,328.5L564.3,328.5L564.8,328.5L565.2,329.2L565.8,329.7L566.0,330.0L566.6,331.4L566.4,332.8L566.4,333.0L566.2,333.3L566.2,333.4L566.1,333.7L566.1,333.8L566.0,333.8L566.0,334.4L566.0,334.7L566.0,335.0L566.5,335.4L567.0,335.9L567.3,336.4L567.6,337.1L568.1,338.4L568.8,338.8L569.3,339.2L569.5,339.3L570.5,339.7L570.6,339.8L570.7,339.9L570.8,340.2L570.8,340.5L570.9,341.1L571.0,341.2L571.4,341.4L572.0,341.7L571.8,342.3L572.1,342.1L572.7,344.0L576.5,344.6L578.2,348.9L578.4,349.3L579.3,352.7L579.4,353.3L578.7,358.5L578.9,358.8L581.5,361.7L581.6,361.9L583.2,364.2L587.8,364.8L590.7,360.9L591.4,360.9L593.2,361.5L597.9,358.6L598.3,359.1L598.5,359.1L598.8,359.3L598.9,359.4L598.9,359.5L599.0,359.5L599.1,359.6L599.1,359.6L599.2,359.8L599.8,360.2L600.2,360.1L600.7,360.0L601.0,359.9L601.4,359.8L601.6,359.8L601.6,359.8L601.9,360.1L602.4,360.4L602.4,360.6L602.7,361.3L602.7,361.9L602.7,362.1L602.9,363.1L602.9,363.1L603.0,363.1L603.2,363.3L603.4,363.4L603.5,363.5L603.5,363.5L603.7,363.9L603.8,363.9L603.8,364.5L603.8,364.8L603.8,364.9L603.9,364.9L603.9,364.9L604.0,365.0L604.3,365.8L604.4,366.1L604.4,366.2L604.5,366.5L604.8,366.6L605.1,366.9L606.1,368.4L606.2,368.5L604.8,371.2L604.8,371.3L605.0,371.7L605.0,371.8L605.1,371.8L605.3,372.2L605.6,372.4L605.8,372.9L606.5,372.6L607.7,372.6L607.9,372.6L607.9,372.5L608.2,372.4L608.3,372.2L609.1,371.9L608.8,371.4L608.9,371.3L609.2,371.2L610.3,370.7L610.3,370.6L610.4,370.6L610.5,370.5L610.6,370.5L610.6,370.5L610.6,370.5L610.6,370.5L610.9,370.3L611.0,370.3L611.2,370.2L611.2,370.2L611.5,370.1L611.5,370.1L611.6,370.0L612.0,369.8L612.4,369.5L612.6,369.5L612.8,369.4L613.3,369.2L613.6,369.1L614.2,369.0L614.4,369.0L614.6,369.0L614.6,369.0L614.7,369.1L614.9,369.2L614.9,369.3L615.0,369.4L615.0,369.4L615.4,369.6L615.7,369.7L615.7,369.7L616.0,369.9L616.1,370.1L616.3,370.3L616.6,370.5L616.9,370.6L616.8,370.8L616.7,370.9L616.6,371.0L617.2,372.2L617.4,372.2L617.5,372.0L617.7,371.7L617.8,371.6L617.8,371.6L617.8,372.5L617.8,373.3L617.9,376.2L618.0,378.0L618.0,379.4L618.0,379.6L618.3,390.0L612.1,390.6L605.0,394.9L604.6,395.1L597.6,396.6L597.4,396.6L586.5,396.4L565.6,397.3L564.4,397.6L555.4,399.6L555.0,399.6L554.4,399.7L539.0,401.4L530.6,401.1L521.1,398.7L516.1,398.8L506.1,397.3L498.5,397.8L496.9,400.4L493.3,399.4L488.7,401.0L483.4,407.8L483.3,407.9L482.9,408.4L476.5,399.9L463.0,383.4L456.1,376.0L451.5,369.4L456.6,366.6L460.3,366.2L462.5,362.1L461.1,358.7L462.1,352.3L460.9,347.5L460.5,339.4L461.7,331.1L461.0,324.8L464.7,320.3L462.3,310.9L454.7,307.4L450.2,308.5L450.3,308.1L451.1,304.8L448.7,297.9L452.8,290.0L449.5,287.5L446.5,281.2L444.5,280.1L443.9,273.3L442.6,270.2L444.9,263.5L442.7,248.8L442.8,242.3L440.4,235.2L440.7,232.0L444.0,225.7L446.8,225.3L455.5,220.5L458.3,220.3L463.2,216.5L470.4,215.0L475.9,215.5L479.4,212.6L486.6,212.7L494.0,210.0L498.1,207.7L503.7,209.8L503.0,211.2L502.7,217.9L506.0,217.6Z","c":[508.3,320.6],"bb":[440.4,207.7,618.3,408.4]},{"n":"강북구","d":"M583.2,51.0L582.6,54.6L585.0,65.5L591.5,66.9L594.2,70.6L594.7,72.7L595.7,78.5L598.6,81.8L601.3,82.5L606.7,93.9L606.5,97.7L601.3,102.0L601.6,102.3L600.2,103.3L599.1,112.2L602.3,117.8L600.5,120.5L597.5,120.0L596.2,126.0L596.2,126.2L592.2,148.0L593.3,152.4L596.5,154.4L596.5,154.6L597.0,155.0L597.4,155.5L598.6,156.8L604.8,158.9L613.0,157.6L616.7,161.1L621.5,162.6L624.3,167.5L628.0,169.6L638.8,178.2L640.9,180.5L645.1,191.4L652.7,196.5L652.7,196.6L653.6,202.1L657.5,208.3L664.3,213.5L668.6,218.4L674.9,222.4L681.3,232.2L681.3,232.2L680.4,232.8L680.3,233.0L680.2,233.0L678.8,234.0L678.4,234.3L677.7,234.8L677.0,235.3L676.5,235.6L675.8,236.2L674.6,237.1L673.7,237.9L673.6,238.1L673.5,238.2L673.1,238.7L672.6,239.3L672.6,239.4L672.2,240.1L672.1,240.2L671.7,240.9L671.5,241.4L671.4,241.6L670.5,243.7L670.1,244.6L670.1,244.8L669.8,245.5L669.7,245.7L669.6,245.9L669.3,246.6L669.3,246.7L669.0,247.1L668.7,247.5L667.9,248.6L667.7,248.9L667.1,249.5L666.8,249.7L666.6,249.9L666.5,250.0L666.1,250.4L665.7,250.7L664.2,252.1L663.8,252.4L663.7,252.6L663.1,253.0L661.3,254.6L661.1,254.8L660.9,255.0L660.8,255.0L660.1,255.7L659.6,256.4L659.2,256.7L658.1,257.8L658.1,258.0L658.0,258.0L657.8,258.4L657.8,258.6L657.3,259.5L657.2,259.7L657.2,259.7L657.1,259.8L655.9,261.2L654.9,262.1L654.7,262.5L654.0,262.9L653.8,263.1L653.7,263.3L653.1,263.8L652.9,264.3L652.8,264.7L652.6,265.4L652.1,266.3L652.0,266.4L651.9,266.4L651.7,266.7L651.7,266.7L651.6,266.7L651.6,266.8L651.6,266.8L651.6,266.8L651.6,266.8L651.1,267.2L650.4,267.9L650.3,267.9L648.9,268.1L648.7,268.1L648.8,267.9L648.6,267.9L648.5,267.9L646.9,269.3L642.6,272.8L638.9,275.5L638.4,275.8L634.8,278.3L634.8,278.3L634.9,273.4L634.9,273.4L635.0,271.3L635.0,271.2L634.6,268.1L626.6,267.1L626.6,267.1L626.6,267.1L621.2,268.7L621.0,268.9L618.5,270.0L618.2,270.1L616.4,271.0L616.3,271.1L616.3,271.1L615.5,271.1L615.4,271.0L615.0,268.3L611.9,267.6L611.9,267.6L611.9,267.6L611.3,267.4L611.2,267.4L606.8,263.6L606.8,263.6L605.1,262.0L605.1,262.0L605.0,261.8L602.0,260.3L602.0,260.3L597.0,261.1L594.5,258.5L588.7,256.2L588.6,256.2L586.7,254.4L586.7,254.2L586.5,252.1L582.0,247.1L581.7,246.9L581.5,246.8L581.5,246.8L581.3,245.5L581.3,245.5L580.6,245.0L580.6,244.9L579.8,242.7L579.7,242.5L580.6,240.6L580.6,240.5L581.3,232.9L575.8,233.4L575.8,233.4L571.8,232.3L570.9,230.2L566.7,228.0L560.8,226.4L554.2,217.7L554.1,217.6L553.1,216.9L547.4,210.5L541.9,207.0L541.9,207.0L538.5,206.5L538.4,206.4L537.2,202.7L528.9,197.5L524.8,195.8L526.9,192.9L528.3,184.6L527.3,180.7L524.9,179.8L522.5,173.7L526.9,167.5L525.7,161.8L524.2,160.1L524.1,155.8L520.7,153.0L518.7,147.6L517.2,146.4L514.6,140.1L513.9,136.4L521.9,133.5L529.1,127.7L532.1,122.7L533.4,113.6L534.5,111.2L538.6,110.9L543.9,108.7L548.5,103.3L547.1,101.0L549.0,95.6L547.7,93.7L548.3,86.0L547.1,82.0L548.1,79.5L546.3,77.1L546.4,71.2L543.9,65.3L548.4,63.2L549.9,60.4L554.7,57.0L556.1,54.0L566.5,51.4L571.1,51.7L573.3,49.1L577.0,49.2L583.2,51.0Z","c":[589.2,174.2],"bb":[513.9,49.1,681.3,278.3]},{"n":"중랑구","d":"M803.5,384.4L800.2,387.5L789.0,393.5L778.5,396.7L767.3,393.0L761.6,391.6L749.4,390.1L749.2,390.0L747.0,386.9L747.0,385.2L746.7,382.5L746.7,382.5L745.8,373.0L745.7,372.8L745.7,372.8L745.1,367.0L745.1,367.0L745.1,366.9L745.1,366.8L744.9,366.0L744.9,366.0L744.6,364.8L744.5,364.7L739.9,358.1L739.1,357.0L739.1,356.9L739.1,356.9L739.1,356.8L739.1,356.8L737.0,353.7L737.0,353.7L736.6,353.0L736.4,352.8L735.8,351.9L734.9,350.7L734.9,350.6L735.3,349.2L735.4,348.9L736.1,346.0L736.0,345.9L735.4,345.2L735.4,345.2L735.4,345.0L735.1,344.4L735.1,344.3L735.0,344.2L734.9,344.0L734.8,344.0L733.0,339.9L732.3,338.8L731.9,338.5L731.9,338.4L731.9,338.4L731.9,338.4L731.9,338.4L731.8,338.4L731.7,338.3L731.6,338.2L731.5,338.2L731.3,338.1L731.2,338.0L731.1,338.0L730.5,336.9L730.4,336.0L730.3,335.6L730.5,334.9L730.8,333.8L730.8,333.7L730.8,333.6L730.9,333.5L730.9,333.4L730.9,333.3L730.9,333.3L731.1,332.9L731.1,332.9L731.1,332.8L731.2,332.6L731.4,331.4L731.5,329.8L731.1,328.1L728.4,320.0L728.4,319.8L728.4,319.4L728.4,318.9L729.4,312.2L731.6,309.5L735.7,304.6L736.4,302.8L735.5,296.7L733.4,291.3L732.7,286.3L732.7,286.2L732.7,286.0L732.5,285.2L732.3,283.3L732.3,283.1L732.3,282.3L733.9,264.6L730.1,258.9L733.0,255.9L734.1,255.5L734.3,255.5L734.4,255.5L734.4,255.6L735.0,255.5L735.0,255.5L739.1,254.7L739.1,254.7L739.2,254.7L739.2,254.7L739.7,254.6L739.8,254.3L739.9,254.3L740.0,254.1L740.0,254.1L740.4,254.0L740.6,254.1L742.6,253.6L742.6,253.6L742.6,253.6L743.0,253.6L744.5,253.0L744.8,252.8L745.3,252.7L745.3,252.6L747.1,251.8L748.2,251.5L748.1,251.3L748.2,251.3L757.0,247.5L757.0,247.5L762.7,245.7L762.7,245.7L763.2,245.5L769.6,244.2L770.3,244.3L772.6,245.2L772.9,245.3L773.5,245.4L773.5,245.3L774.8,244.6L774.8,244.6L774.8,244.7L775.0,244.8L778.0,246.8L778.1,246.8L778.1,246.9L778.1,246.9L778.1,246.9L778.2,246.9L778.4,247.0L778.9,247.2L779.6,247.7L780.1,247.9L780.3,248.0L780.6,248.1L780.8,248.2L780.9,248.2L784.5,250.8L784.5,250.8L784.7,250.8L784.8,250.8L785.2,251.0L785.2,250.9L786.2,250.9L786.3,250.9L788.2,248.1L792.3,248.0L792.4,248.0L792.4,248.0L792.8,247.4L792.8,247.4L792.8,247.4L792.9,247.4L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.1L793.0,247.1L793.0,247.1L793.1,247.1L793.1,247.1L793.1,247.1L793.1,247.1L793.1,247.0L793.1,247.0L793.1,247.0L793.2,247.0L793.2,247.0L793.2,246.9L793.2,246.9L793.2,246.9L793.2,246.9L793.2,246.9L793.3,246.8L793.3,246.8L793.3,246.8L793.3,246.8L793.3,246.8L793.4,246.4L793.4,246.4L793.5,246.4L793.7,246.3L793.8,246.2L794.7,245.8L794.7,245.8L794.8,245.8L794.9,245.7L794.9,245.7L794.9,245.7L794.9,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.1,245.6L795.1,245.6L795.5,245.5L795.5,245.5L795.6,245.4L795.7,245.4L795.8,245.3L795.8,245.3L795.8,245.3L796.2,245.1L796.4,245.0L796.5,245.0L796.5,245.0L797.1,244.7L797.6,244.5L797.6,244.5L798.9,244.0L798.9,244.0L798.9,244.0L798.9,244.1L798.9,244.1L798.9,244.1L798.9,244.1L799.0,244.1L799.0,244.1L799.0,244.1L799.1,244.2L799.1,244.2L799.1,244.2L799.1,244.2L799.3,244.4L803.3,246.6L805.5,245.0L805.5,245.0L814.7,243.9L823.2,243.5L826.6,241.9L830.4,244.1L837.3,246.4L842.4,251.4L841.3,257.1L843.2,269.8L841.5,274.8L841.3,278.6L845.6,282.4L844.6,285.5L844.5,291.5L839.0,299.0L835.0,306.8L841.7,318.9L841.2,323.4L833.3,325.6L826.9,338.0L825.3,347.5L822.9,355.4L809.6,363.8L808.7,368.9L804.2,377.4L803.5,384.4Z","c":[784.4,311.9],"bb":[728.4,241.9,845.6,396.7]},{"n":"강남구","d":"M657.6,498.8L672.5,503.5L672.7,503.7L680.8,509.6L694.2,520.3L696.8,521.4L706.2,525.1L718.9,531.2L718.9,531.2L723.8,532.6L724.0,543.8L728.9,594.2L729.3,598.0L734.4,599.1L735.2,599.2L743.9,600.2L744.5,600.3L746.5,600.5L763.7,607.8L779.1,613.2L779.2,613.3L780.5,613.7L780.7,613.8L787.9,616.4L788.2,616.4L795.2,619.7L795.6,620.0L796.7,621.6L798.6,622.1L809.8,628.7L818.2,636.0L828.9,654.9L837.4,670.3L837.8,670.9L841.1,676.5L841.3,676.8L848.5,688.8L859.3,707.6L853.6,711.8L852.6,714.1L843.2,720.7L842.0,722.8L841.8,731.4L839.4,731.5L833.1,727.1L832.4,723.9L829.7,722.3L816.9,720.0L811.8,720.7L812.8,723.8L810.8,727.1L804.7,730.4L804.5,732.6L800.8,735.3L799.3,738.7L790.0,738.2L790.5,734.9L789.2,731.9L791.1,724.3L785.2,723.5L782.4,720.4L782.3,712.5L778.6,706.1L773.1,702.2L771.6,697.9L769.4,694.9L765.7,693.5L763.6,688.7L764.4,680.2L751.2,682.8L746.3,681.6L745.1,683.8L745.1,683.8L742.6,686.6L738.9,688.3L736.2,691.3L730.8,694.0L726.3,694.1L718.0,699.2L706.9,699.9L705.9,699.9L694.8,700.7L683.9,705.4L683.8,705.3L684.4,699.1L678.8,697.0L683.9,692.2L670.1,675.1L667.6,667.2L667.4,665.3L661.9,651.2L654.0,652.1L653.5,652.2L652.7,652.3L651.9,652.5L645.2,653.6L643.9,653.9L611.5,568.2L605.1,541.0L598.9,531.9L594.0,538.7L583.0,529.6L591.9,517.7L598.4,509.9L604.2,504.3L611.2,499.9L613.1,498.8L613.7,498.8L616.6,498.8L638.2,498.7L641.1,498.7L651.0,498.7L657.6,498.8Z","c":[713.0,616.9],"bb":[583.0,498.7,859.3,738.7]},{"n":"강서구","d":"M212.8,390.3L218.6,397.4L237.2,412.4L243.0,416.7L249.4,419.8L261.9,427.4L276.9,437.1L274.0,441.7L273.9,446.5L270.9,446.5L271.0,446.9L271.1,450.9L273.7,454.8L273.9,455.1L277.7,461.8L270.9,464.8L264.3,465.1L264.2,465.2L263.8,465.2L263.8,465.2L259.8,465.1L252.5,462.2L241.8,454.1L238.1,452.6L233.1,472.6L237.1,484.7L236.2,498.2L237.5,516.9L201.4,522.6L181.4,526.9L166.9,496.8L168.7,493.6L165.3,486.6L163.8,480.6L156.3,481.2L156.9,478.2L155.7,474.9L157.4,468.8L155.8,462.9L151.5,463.4L146.8,471.4L147.0,477.3L145.3,481.1L142.1,482.1L141.8,482.3L137.5,484.1L124.2,484.5L114.1,483.9L110.0,481.7L102.0,475.3L89.1,478.0L85.8,480.8L85.6,483.8L81.9,485.3L81.6,488.0L83.4,492.9L79.4,495.1L75.2,496.0L72.2,498.3L70.2,494.1L70.1,487.5L72.6,482.0L65.1,480.4L64.6,476.9L62.6,474.6L57.7,471.6L54.2,467.8L44.8,468.0L33.9,465.9L31.0,465.9L29.1,461.4L25.6,459.1L19.1,459.7L17.0,461.1L12.8,455.5L12.5,452.8L6.9,450.1L6.8,443.3L0.0,439.6L6.3,435.9L12.7,434.2L18.7,435.0L20.6,433.3L17.3,430.1L20.6,428.0L27.6,420.3L31.9,425.4L30.0,414.7L25.3,408.1L24.4,402.6L28.1,404.5L31.6,404.8L37.5,403.4L38.0,400.9L40.8,399.0L40.0,395.2L43.2,394.1L41.4,390.3L42.6,384.9L49.4,381.1L55.1,378.9L59.2,372.5L62.1,372.3L62.5,363.8L66.2,365.4L67.3,375.1L68.5,375.0L67.6,364.9L70.1,358.8L70.6,352.8L74.0,350.1L74.3,355.5L77.7,352.7L76.7,350.8L81.7,341.3L86.4,342.0L85.9,334.5L81.8,331.5L81.4,324.4L78.6,319.7L77.7,312.2L78.8,311.6L79.5,305.6L84.5,301.0L84.5,297.7L90.8,290.2L98.7,297.6L104.3,301.7L111.8,308.5L118.0,312.5L124.2,318.3L126.5,319.4L130.8,326.9L151.1,343.1L160.6,348.0L173.4,357.9L175.7,360.2L188.0,369.0L200.3,380.2L212.8,390.3Z","c":[139.2,422.1],"bb":[0.0,290.2,277.7,526.9]},{"n":"중구","d":"M618.3,390.0L618.4,390.0L618.7,404.3L618.7,405.1L618.7,405.3L618.7,405.3L618.9,410.3L626.5,410.7L625.8,415.7L618.3,423.9L616.9,427.8L617.3,432.3L614.6,433.4L614.4,433.3L609.3,433.4L609.5,434.1L605.7,435.3L605.2,435.8L601.3,447.6L600.7,448.2L600.6,448.4L600.4,448.6L591.6,457.8L590.2,460.6L585.6,462.4L584.5,466.9L582.0,470.9L584.0,473.7L579.9,474.5L574.5,467.6L577.1,461.5L573.7,460.0L572.8,455.4L569.3,457.1L569.2,457.1L564.7,456.2L563.7,456.0L556.9,458.0L556.2,459.0L554.8,461.3L554.6,461.9L551.1,464.4L548.9,462.4L548.2,460.8L546.1,458.8L545.7,457.5L540.3,452.7L533.2,451.7L527.7,444.9L524.3,446.9L518.8,444.4L516.7,444.5L516.4,445.0L511.7,446.4L510.2,442.7L509.6,442.3L509.2,442.0L508.2,440.9L506.2,446.7L501.2,445.3L496.6,441.3L488.8,441.3L488.9,439.0L480.6,443.5L472.5,451.4L472.4,450.4L472.5,450.0L471.2,441.0L472.0,439.4L472.2,439.2L472.5,438.9L472.6,438.7L475.0,435.9L474.2,433.6L474.2,433.1L471.0,429.0L471.6,428.7L472.5,428.6L474.3,428.4L474.5,428.3L476.2,427.6L476.3,427.6L476.9,427.2L477.0,427.1L481.1,424.1L481.1,424.0L482.1,423.2L482.1,423.1L482.6,422.7L482.8,422.5L489.6,419.9L486.0,413.0L485.9,412.7L485.2,411.6L485.1,411.4L483.3,408.8L482.9,408.4L483.3,407.9L483.4,407.8L488.7,401.0L493.3,399.4L496.9,400.4L498.5,397.8L506.1,397.3L516.1,398.8L521.1,398.7L530.6,401.1L539.0,401.4L554.4,399.7L555.0,399.6L555.4,399.6L564.4,397.6L565.6,397.3L586.5,396.4L597.4,396.6L597.6,396.6L604.6,395.1L605.0,394.9L612.1,390.6L618.3,390.0Z","c":[552.8,425.4],"bb":[471.0,390.0,626.5,474.5]},{"n":"강동구","d":"M909.2,556.0L906.1,555.4L847.0,522.5L849.5,517.3L857.4,490.3L853.7,488.3L846.5,482.9L832.6,477.2L823.3,476.6L828.8,465.2L829.0,454.9L835.5,442.8L837.9,435.7L838.8,432.8L842.9,427.5L849.4,422.3L856.3,415.4L869.8,407.3L883.3,401.9L891.4,400.5L918.4,400.5L932.8,389.6L937.4,386.8L950.9,375.5L960.9,368.7L969.3,368.6L973.0,367.8L981.1,364.2L986.2,360.9L985.4,367.1L981.8,370.2L981.4,373.9L982.2,381.0L987.5,390.1L990.7,399.0L991.6,409.3L995.4,416.8L997.3,422.9L996.3,433.3L996.6,437.9L995.8,447.1L999.6,450.7L1000.0,452.7L998.9,462.3L999.3,466.9L991.0,466.4L982.3,470.5L978.0,469.3L973.7,469.5L968.1,471.7L961.4,470.5L960.6,473.3L952.3,471.1L945.5,481.3L939.2,488.4L937.5,492.3L933.5,497.6L929.4,505.3L930.3,510.5L927.3,520.7L921.8,527.2L915.6,540.0L910.5,540.6L908.4,547.6L909.2,556.0Z","c":[913.7,454.7],"bb":[823.3,360.9,1000.0,556.0]},{"n":"광진구","d":"M837.9,435.7L835.1,443.7L829.0,454.9L828.8,465.2L823.3,476.6L821.2,481.9L799.5,503.6L799.3,503.9L777.9,525.3L767.1,532.1L753.6,537.6L746.3,538.9L746.1,538.8L735.9,536.5L735.5,536.4L726.6,534.8L723.8,532.6L718.9,531.2L718.9,531.2L706.2,525.1L696.8,521.4L701.6,510.5L715.4,479.7L723.7,461.1L738.7,427.7L735.4,426.0L735.5,425.9L736.1,423.8L736.1,423.8L740.2,411.1L744.2,405.1L746.2,402.0L748.8,392.0L749.3,390.1L749.4,390.1L761.6,391.6L767.3,393.0L778.5,396.7L789.0,393.5L800.2,387.5L803.5,384.4L805.4,388.5L808.9,388.9L811.5,391.6L809.7,395.6L807.1,408.9L806.8,412.9L804.3,421.1L805.9,427.4L811.6,433.2L813.2,436.7L816.7,436.6L819.4,433.1L824.2,430.2L826.2,431.2L830.8,428.9L834.6,430.6L833.2,435.4L837.9,435.7Z","c":[767.4,465.9],"bb":[696.8,384.4,837.9,538.9]},{"n":"마포구","d":"M328.6,377.7L344.6,391.4L349.7,394.4L350.0,394.5L367.6,404.5L382.7,408.8L385.7,410.5L391.2,415.9L387.7,422.0L387.2,427.4L387.1,427.6L387.1,429.4L401.9,436.2L401.5,439.3L401.5,439.6L402.1,443.0L404.7,445.6L410.2,441.3L422.4,436.3L457.8,433.7L464.9,434.2L471.0,429.0L474.2,433.1L474.2,433.6L475.0,435.9L472.6,438.7L472.5,438.9L472.2,439.2L472.0,439.4L471.2,441.0L472.5,450.0L472.4,450.4L472.5,451.4L473.3,452.5L473.7,452.9L476.2,456.8L475.8,459.8L474.9,460.1L469.5,463.8L467.3,467.0L461.7,470.6L460.7,476.5L462.6,479.2L459.7,481.2L456.7,487.8L452.8,489.4L451.7,491.6L451.5,492.2L445.3,497.7L439.8,499.5L439.7,499.5L434.5,499.0L431.3,501.3L430.1,504.9L429.2,503.5L415.7,492.7L408.0,488.1L405.2,486.4L395.5,481.8L364.5,481.9L363.6,481.9L363.6,481.9L335.2,481.9L335.1,481.9L335.1,481.9L328.8,473.7L325.7,468.2L325.7,468.2L325.7,468.1L321.1,462.0L310.9,457.9L295.5,449.4L292.1,446.7L279.1,438.5L276.9,437.1L261.9,427.4L249.4,419.8L243.0,416.7L237.2,412.4L218.6,397.4L212.8,390.3L212.8,384.3L226.3,380.9L226.3,379.9L239.8,373.2L248.0,373.1L253.3,371.6L261.3,370.8L266.9,371.1L270.2,366.4L267.8,361.8L268.8,359.0L268.9,351.1L269.9,346.8L273.7,345.2L276.6,337.0L280.7,333.1L289.9,344.4L296.6,351.3L317.7,368.3L328.6,377.7Z","c":[342.9,427.6],"bb":[212.8,333.1,476.2,504.9]},{"n":"관악구","d":"M391.6,622.3L391.7,622.4L394.9,624.8L395.4,624.8L398.5,627.0L398.5,627.1L401.0,627.9L401.1,628.1L404.4,627.4L408.1,628.5L410.9,630.9L417.1,630.1L417.3,630.2L417.9,629.4L418.1,629.2L418.5,628.9L418.5,628.5L418.5,628.5L419.0,628.2L425.4,630.4L427.9,629.7L428.3,629.5L429.8,627.6L430.0,627.5L435.8,624.6L436.3,624.8L439.1,625.8L440.2,626.9L442.0,628.6L447.1,630.3L451.9,635.0L452.4,634.6L460.9,630.9L464.4,626.0L467.6,625.6L470.2,628.2L470.3,632.2L470.3,632.4L468.8,634.4L468.8,634.4L471.6,641.1L471.5,650.7L471.7,651.4L469.5,656.3L471.8,659.6L476.4,663.9L477.5,667.6L482.1,670.3L485.5,673.5L486.2,674.6L488.0,677.3L491.5,677.6L492.1,681.0L501.1,678.5L511.0,677.1L518.8,677.5L519.9,685.9L521.9,691.1L521.9,691.1L524.3,695.5L531.3,703.3L532.9,707.3L532.9,707.4L533.2,707.9L533.2,708.0L534.6,715.2L532.7,725.3L533.0,728.0L533.0,728.1L535.3,732.8L530.5,735.7L521.6,736.9L520.4,739.7L511.1,740.2L509.4,741.8L501.8,744.1L497.6,750.3L495.0,752.2L492.2,759.1L485.2,762.3L477.2,768.7L476.3,771.9L477.5,774.6L478.0,781.4L474.0,786.7L467.1,786.4L464.5,790.4L455.2,791.5L448.8,790.0L446.5,791.9L441.3,792.9L439.1,791.5L435.4,793.1L431.3,796.4L422.5,795.4L419.7,800.5L415.7,798.4L413.8,795.5L412.6,790.0L414.0,787.0L411.1,782.3L399.4,772.6L396.6,771.1L395.7,768.4L395.7,762.3L391.4,756.8L391.6,755.2L391.6,755.0L388.9,754.4L386.4,749.8L382.8,748.9L379.4,744.8L376.7,737.6L376.6,737.5L374.5,737.0L373.5,736.9L370.6,737.1L362.8,735.2L362.4,735.3L357.1,733.7L358.0,722.5L355.4,718.1L354.9,717.3L355.9,711.9L356.3,711.1L353.2,709.6L350.0,702.9L347.4,700.8L347.6,700.4L346.5,695.0L343.2,689.1L343.2,688.9L344.0,688.2L345.9,687.5L349.3,686.3L350.6,682.8L350.6,682.7L351.8,673.6L346.2,673.0L346.2,673.0L344.4,668.9L344.4,668.9L347.0,664.7L336.1,666.7L332.7,667.4L321.2,669.6L321.2,669.3L321.4,668.6L321.4,668.5L321.9,667.1L321.9,667.1L322.0,666.9L322.0,666.7L322.2,666.4L322.3,666.1L322.3,666.0L322.6,665.5L322.7,665.3L322.9,664.9L323.2,664.4L323.3,664.2L323.9,663.2L325.3,661.1L325.5,660.7L325.7,660.5L325.8,660.3L326.4,659.3L326.5,659.2L328.8,655.7L329.1,655.2L329.7,654.3L331.2,651.9L331.2,651.9L338.2,652.1L352.9,646.7L353.0,646.6L353.2,646.2L353.3,646.1L354.8,644.7L355.1,644.3L358.2,641.4L359.0,640.9L363.4,638.2L368.3,636.4L369.0,636.3L376.4,636.4L376.5,636.4L381.3,637.0L382.7,634.3L382.8,634.3L383.6,631.9L383.6,631.9L385.9,627.3L386.0,627.2L386.1,627.1L386.2,627.0L389.7,621.7L390.0,621.6L390.2,621.6L391.6,622.3Z","c":[432.0,705.1],"bb":[321.2,621.6,535.3,800.5]},{"n":"서초구","d":"M643.9,653.9L645.2,653.6L651.9,652.5L652.7,652.3L653.5,652.2L654.0,652.1L661.9,651.2L667.4,665.3L667.6,667.2L670.1,675.1L683.9,692.2L678.8,697.0L684.4,699.1L683.8,705.3L683.9,705.4L694.8,700.7L705.9,699.9L706.9,699.9L718.0,699.2L726.3,694.1L730.8,694.0L736.2,691.3L738.9,688.3L742.6,686.6L745.1,683.8L745.1,683.8L746.3,681.6L751.2,682.8L764.4,680.2L763.6,688.7L765.7,693.5L769.4,694.9L771.6,697.9L773.1,702.2L778.6,706.1L782.3,712.5L782.4,720.4L785.2,723.5L791.1,724.3L789.2,731.9L790.5,734.9L790.0,738.2L786.0,739.7L784.0,746.5L779.8,749.0L778.2,753.6L773.5,761.6L773.1,771.3L769.0,774.7L762.9,775.7L759.4,782.8L754.0,784.4L744.1,781.1L736.9,781.5L733.6,783.0L734.5,791.0L738.7,794.2L737.0,798.4L733.2,800.0L733.4,805.3L731.2,811.5L732.6,815.2L725.6,815.7L721.9,817.3L719.4,820.8L713.8,818.5L708.6,817.8L705.8,819.0L701.2,817.7L690.8,820.8L687.1,822.7L680.9,816.9L675.7,815.6L675.3,811.6L673.1,807.3L669.9,806.1L668.1,802.5L658.2,792.9L651.1,792.8L647.5,790.6L646.5,784.7L649.5,782.1L652.0,777.7L653.8,772.0L651.5,768.1L651.3,763.4L652.8,760.7L650.7,755.0L648.0,750.8L645.5,749.6L651.2,741.7L650.3,738.0L646.2,733.7L645.9,726.8L643.1,723.6L645.4,714.8L641.7,712.2L637.0,710.3L633.0,711.1L633.4,715.5L632.5,719.2L629.5,723.5L630.3,727.6L626.0,728.4L625.7,732.3L622.9,734.9L617.0,735.6L613.9,738.7L609.6,740.0L604.4,739.0L601.4,741.7L597.2,742.8L588.0,739.2L582.9,733.2L582.1,730.0L579.3,726.7L576.3,719.6L573.2,715.0L574.2,709.7L571.3,704.0L569.0,705.8L559.6,705.5L554.7,706.0L553.5,707.4L554.4,712.9L556.2,716.2L554.8,721.7L546.6,722.8L544.9,726.3L542.7,725.7L538.6,728.9L535.3,732.8L533.0,728.1L533.0,728.0L532.7,725.3L534.6,715.2L533.2,708.0L533.2,707.9L532.9,707.4L532.9,707.3L531.3,703.3L524.3,695.5L521.9,691.1L521.9,691.1L519.9,685.9L518.8,677.5L519.9,646.7L521.0,634.6L521.1,634.5L521.1,631.9L521.1,631.2L521.5,626.9L521.5,625.3L521.7,615.8L523.7,612.7L525.5,610.2L527.6,607.2L519.6,600.6L516.0,598.6L514.3,594.1L515.7,592.9L515.7,587.0L528.0,587.0L540.2,567.3L552.6,557.4L554.6,555.8L558.1,553.0L560.0,551.5L578.0,536.0L583.0,529.6L594.0,538.7L598.9,531.9L605.1,541.0L611.5,568.2L643.9,653.9Z","c":[637.1,687.2],"bb":[514.3,529.6,791.1,822.7]},{"n":"성북구","d":"M528.9,197.5L537.2,202.7L538.4,206.4L538.5,206.5L541.9,207.0L541.9,207.0L547.4,210.5L553.1,216.9L554.1,217.6L554.2,217.7L560.8,226.4L566.7,228.0L570.9,230.2L571.8,232.3L575.8,233.4L575.8,233.4L581.3,232.9L580.6,240.5L580.6,240.6L579.7,242.5L579.8,242.7L580.6,244.9L580.6,245.0L581.3,245.5L581.3,245.5L581.5,246.8L581.5,246.8L581.7,246.9L582.0,247.1L586.5,252.1L586.7,254.2L586.7,254.4L588.6,256.2L588.7,256.2L594.5,258.5L597.0,261.1L602.0,260.3L602.0,260.3L605.0,261.8L605.1,262.0L605.1,262.0L606.8,263.6L606.8,263.6L611.2,267.4L611.3,267.4L611.9,267.6L611.9,267.6L611.9,267.6L615.0,268.3L615.4,271.0L615.5,271.1L616.3,271.1L616.3,271.1L616.4,271.0L618.2,270.1L618.5,270.0L621.0,268.9L621.2,268.7L626.6,267.1L626.6,267.1L626.6,267.1L634.6,268.1L635.0,271.2L635.0,271.3L634.9,273.4L634.9,273.4L634.8,278.3L634.8,278.3L638.4,275.8L638.9,275.5L642.6,272.8L646.9,269.3L648.5,267.9L648.6,267.9L648.8,267.9L648.7,268.1L648.9,268.1L650.3,267.9L650.4,267.9L651.1,267.2L651.6,266.8L651.6,266.8L651.6,266.8L651.6,266.8L651.6,266.7L651.7,266.7L651.7,266.7L651.9,266.4L652.0,266.4L652.1,266.3L652.6,265.4L652.8,264.7L652.9,264.3L653.1,263.8L653.7,263.3L653.8,263.1L654.0,262.9L654.7,262.5L654.9,262.1L655.9,261.2L657.1,259.8L657.2,259.7L657.2,259.7L657.3,259.5L657.8,258.6L657.8,258.4L658.0,258.0L658.1,258.0L658.1,257.8L659.2,256.7L659.6,256.4L660.1,255.7L660.8,255.0L660.9,255.0L661.1,254.8L661.3,254.6L663.1,253.0L663.7,252.6L663.8,252.4L664.2,252.1L665.7,250.7L666.1,250.4L666.5,250.0L666.6,249.9L666.8,249.7L667.1,249.5L667.7,248.9L667.9,248.6L668.7,247.5L669.0,247.1L669.3,246.7L669.3,246.6L669.6,245.9L669.7,245.7L669.8,245.5L670.1,244.8L670.1,244.6L670.5,243.7L671.4,241.6L671.5,241.4L671.7,240.9L672.1,240.2L672.2,240.1L672.6,239.4L672.6,239.3L673.1,238.7L673.5,238.2L673.6,238.1L673.7,237.9L674.6,237.1L675.8,236.2L676.5,235.6L677.0,235.3L677.7,234.8L678.4,234.3L678.8,234.0L680.2,233.0L680.3,233.0L680.4,232.8L681.3,232.2L681.3,232.2L684.8,235.9L687.0,238.3L686.9,238.5L687.8,239.5L690.7,243.5L691.7,244.7L691.7,244.8L691.8,244.9L692.5,245.7L693.4,246.4L694.3,246.9L695.2,247.5L695.2,247.6L696.6,248.8L696.8,249.0L698.8,251.5L699.1,251.9L699.7,252.7L701.3,253.7L701.9,254.1L703.1,255.1L703.2,255.2L703.4,255.4L704.3,256.0L704.6,256.2L707.4,258.1L707.6,258.4L707.8,259.0L707.9,259.2L708.0,259.3L708.1,259.6L708.2,259.8L708.5,260.3L708.5,260.4L709.4,261.2L710.1,261.6L710.7,261.8L711.5,262.0L712.9,262.2L713.2,262.2L714.0,262.2L720.3,260.1L725.3,258.8L730.1,258.9L733.9,264.6L732.3,282.3L731.1,282.8L731.0,283.1L730.6,284.1L730.6,284.1L730.5,284.1L730.4,284.1L729.9,283.4L729.7,283.4L729.5,283.4L729.4,283.4L727.7,284.3L727.5,284.5L726.7,284.9L726.7,284.9L723.6,286.2L723.5,286.3L719.0,288.8L717.8,287.7L713.3,289.5L713.2,289.5L711.2,289.8L711.1,289.9L711.1,289.9L711.0,290.2L711.1,290.4L711.0,290.5L710.9,290.6L710.7,290.6L710.5,290.6L710.5,290.7L709.3,292.5L707.7,294.8L707.6,294.7L706.9,295.0L706.1,296.1L706.2,296.8L706.0,297.6L705.7,298.0L703.8,302.1L699.2,300.8L686.9,304.9L686.3,303.9L684.8,301.8L681.4,306.1L680.5,307.9L680.3,308.3L680.3,308.4L679.7,310.9L675.5,316.9L674.2,317.3L671.9,316.1L671.3,315.5L670.0,316.1L669.5,316.3L669.5,316.3L669.5,316.3L669.2,316.3L663.2,315.7L663.1,315.8L662.5,316.0L662.5,316.0L660.8,318.9L660.8,318.8L660.6,318.7L659.9,319.5L658.5,321.7L654.9,331.7L651.9,331.8L649.1,331.9L649.0,332.1L649.2,334.0L649.2,334.1L649.2,334.2L649.2,334.2L649.3,335.0L649.2,335.1L648.6,336.4L645.2,341.0L645.2,341.1L645.0,341.3L644.9,341.4L644.5,341.8L644.4,341.9L643.8,342.6L643.5,343.0L642.9,343.7L639.3,348.1L639.4,348.1L639.5,348.2L639.5,348.2L639.6,348.3L639.7,348.5L639.7,348.5L639.6,348.5L639.3,348.8L639.2,348.9L639.1,348.9L639.1,348.9L638.8,349.1L638.8,349.2L638.3,349.4L638.3,349.5L638.2,349.5L638.2,349.4L638.1,349.5L638.0,349.7L638.0,349.9L638.0,350.0L637.9,350.2L637.6,350.7L637.6,350.8L637.5,350.9L637.4,351.1L637.1,351.4L637.0,351.7L637.0,351.8L636.6,352.6L636.5,352.8L635.7,353.8L633.1,357.5L632.7,357.8L631.8,358.6L631.8,358.6L631.7,358.7L625.9,363.7L625.8,363.8L623.7,365.7L622.6,366.6L622.2,366.9L621.1,367.9L620.8,368.1L620.1,368.7L619.6,369.2L619.5,369.2L619.5,369.2L619.5,369.2L619.1,369.5L618.3,370.2L618.3,370.3L618.2,370.3L618.2,370.3L618.1,370.5L618.1,371.0L618.0,371.3L617.8,371.6L617.8,371.6L617.7,371.7L617.5,372.0L617.4,372.2L617.2,372.2L616.6,371.0L616.7,370.9L616.8,370.8L616.9,370.6L616.6,370.5L616.3,370.3L616.1,370.1L616.0,369.9L615.7,369.7L615.7,369.7L615.4,369.6L615.0,369.4L615.0,369.4L614.9,369.3L614.9,369.2L614.7,369.1L614.6,369.0L614.6,369.0L614.4,369.0L614.2,369.0L613.6,369.1L613.3,369.2L612.8,369.4L612.6,369.5L612.4,369.5L612.0,369.8L611.6,370.0L611.5,370.1L611.5,370.1L611.2,370.2L611.2,370.2L611.0,370.3L610.9,370.3L610.6,370.5L610.6,370.5L610.6,370.5L610.6,370.5L610.5,370.5L610.4,370.6L610.3,370.6L610.3,370.7L609.2,371.2L608.9,371.3L608.8,371.4L609.1,371.9L608.3,372.2L608.2,372.4L607.9,372.5L607.9,372.6L607.7,372.6L606.5,372.6L605.8,372.9L605.6,372.4L605.3,372.2L605.1,371.8L605.0,371.8L605.0,371.7L604.8,371.3L604.8,371.2L606.2,368.5L606.1,368.4L605.1,366.9L604.8,366.6L604.5,366.5L604.4,366.2L604.4,366.1L604.3,365.8L604.0,365.0L603.9,364.9L603.9,364.9L603.8,364.9L603.8,364.8L603.8,364.5L603.8,363.9L603.7,363.9L603.5,363.5L603.5,363.5L603.4,363.4L603.2,363.3L603.0,363.1L602.9,363.1L602.9,363.1L602.7,362.1L602.7,361.9L602.7,361.3L602.4,360.6L602.4,360.4L601.9,360.1L601.6,359.8L601.6,359.8L601.4,359.8L601.0,359.9L600.7,360.0L600.2,360.1L599.8,360.2L599.2,359.8L599.1,359.6L599.1,359.6L599.0,359.5L598.9,359.5L598.9,359.4L598.8,359.3L598.5,359.1L598.3,359.1L597.9,358.6L593.2,361.5L591.4,360.9L590.7,360.9L587.8,364.8L583.2,364.2L581.6,361.9L581.5,361.7L578.9,358.8L578.7,358.5L579.4,353.3L579.3,352.7L578.4,349.3L578.2,348.9L576.5,344.6L572.7,344.0L572.1,342.1L571.8,342.3L572.0,341.7L571.4,341.4L571.0,341.2L570.9,341.1L570.8,340.5L570.8,340.2L570.7,339.9L570.6,339.8L570.5,339.7L569.5,339.3L569.3,339.2L568.8,338.8L568.1,338.4L567.6,337.1L567.3,336.4L567.0,335.9L566.5,335.4L566.0,335.0L566.0,334.7L566.0,334.4L566.0,333.8L566.1,333.8L566.1,333.7L566.2,333.4L566.2,333.3L566.4,333.0L566.4,332.8L566.6,331.4L566.0,330.0L565.8,329.7L565.2,329.2L564.8,328.5L564.3,328.5L563.8,328.5L563.6,328.5L562.3,328.8L562.0,328.7L560.6,328.4L559.8,328.1L559.6,328.1L559.6,328.1L559.5,328.0L558.8,328.0L558.3,328.1L557.9,328.3L557.4,328.4L557.2,328.4L557.0,328.6L556.9,328.6L555.3,328.8L555.0,328.8L554.8,328.8L554.2,329.1L553.9,329.1L553.4,329.1L553.2,329.1L552.6,328.8L551.6,328.6L551.4,328.6L551.2,328.8L550.9,329.3L550.8,329.4L550.5,329.7L547.2,330.4L547.2,330.3L536.7,331.6L535.1,329.6L534.4,329.3L531.6,327.2L530.7,327.2L529.7,325.6L529.5,324.9L529.3,324.3L529.3,324.1L528.8,323.4L528.9,323.2L528.5,322.6L527.7,322.1L526.7,322.0L526.4,322.0L525.8,322.2L525.8,322.2L525.5,322.3L523.9,322.1L523.0,321.3L518.4,319.4L518.3,319.4L517.2,318.1L516.9,317.9L516.5,317.8L516.2,317.6L513.2,316.3L512.6,316.2L511.5,315.3L511.3,315.0L510.8,313.0L510.3,312.9L509.8,312.3L508.3,312.4L507.3,312.2L507.0,311.8L506.9,311.6L507.6,310.5L507.9,310.0L508.1,309.4L508.5,308.0L508.5,307.2L508.6,307.1L509.2,304.6L509.8,304.4L510.5,302.9L511.1,302.3L515.9,300.9L516.3,300.4L517.8,299.8L520.9,298.5L524.2,295.7L528.5,294.9L528.9,294.3L530.7,293.2L530.9,291.8L530.9,287.0L529.3,283.1L531.1,278.6L528.8,276.8L528.2,271.0L529.5,266.1L529.4,265.5L530.5,263.2L527.7,259.7L527.1,258.6L525.6,257.1L522.3,247.3L523.4,241.6L519.1,232.0L518.8,231.5L513.8,225.8L515.2,221.1L514.7,219.6L514.6,219.2L513.6,218.3L513.6,218.2L513.5,218.2L513.3,218.1L513.0,218.0L511.0,217.1L510.9,217.0L506.7,217.5L506.0,217.6L502.7,217.9L503.0,211.2L503.7,209.8L509.5,203.1L518.1,200.3L523.6,195.4L528.9,197.5Z","c":[604.4,288.1],"bb":[502.7,195.4,733.9,372.9]},{"n":"노원구","d":"M814.7,243.9L805.5,245.0L805.5,245.0L803.3,246.6L799.3,244.4L799.1,244.2L799.1,244.2L799.1,244.2L799.1,244.2L799.0,244.1L799.0,244.1L799.0,244.1L798.9,244.1L798.9,244.1L798.9,244.1L798.9,244.1L798.9,244.0L798.9,244.0L798.9,244.0L797.6,244.5L797.6,244.5L797.1,244.7L796.5,245.0L796.5,245.0L796.4,245.0L796.2,245.1L795.8,245.3L795.8,245.3L795.8,245.3L795.7,245.4L795.6,245.4L795.5,245.5L795.5,245.5L795.1,245.6L795.1,245.6L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L795.0,245.7L794.9,245.7L794.9,245.7L794.9,245.7L794.9,245.7L794.8,245.8L794.7,245.8L794.7,245.8L793.8,246.2L793.7,246.3L793.5,246.4L793.4,246.4L793.4,246.4L793.3,246.8L793.3,246.8L793.3,246.8L793.3,246.8L793.3,246.8L793.2,246.9L793.2,246.9L793.2,246.9L793.2,246.9L793.2,246.9L793.2,247.0L793.2,247.0L793.1,247.0L793.1,247.0L793.1,247.0L793.1,247.1L793.1,247.1L793.1,247.1L793.1,247.1L793.0,247.1L793.0,247.1L793.0,247.1L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L793.0,247.2L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.3L792.9,247.4L792.8,247.4L792.8,247.4L792.8,247.4L792.4,248.0L792.4,248.0L792.3,248.0L788.2,248.1L786.3,250.9L786.2,250.9L785.2,250.9L785.2,251.0L784.8,250.8L784.7,250.8L784.5,250.8L784.5,250.8L780.9,248.2L780.8,248.2L780.6,248.1L780.3,248.0L780.1,247.9L779.6,247.7L778.9,247.2L778.4,247.0L778.2,246.9L778.1,246.9L778.1,246.9L778.1,246.9L778.1,246.8L778.0,246.8L775.0,244.8L774.8,244.7L774.8,244.6L774.8,244.6L773.5,245.3L773.5,245.4L772.9,245.3L772.6,245.2L770.3,244.3L769.6,244.2L763.2,245.5L762.7,245.7L762.7,245.7L757.0,247.5L757.0,247.5L748.2,251.3L748.1,251.3L748.2,251.5L747.1,251.8L745.3,252.6L745.3,252.7L744.8,252.8L744.5,253.0L743.0,253.6L742.6,253.6L742.6,253.6L742.6,253.6L740.6,254.1L740.4,254.0L740.0,254.1L740.0,254.1L739.9,254.3L739.8,254.3L739.7,254.6L739.2,254.7L739.2,254.7L739.1,254.7L739.1,254.7L735.0,255.5L735.0,255.5L734.4,255.6L734.4,255.5L734.3,255.5L734.1,255.5L733.0,255.9L730.1,258.9L725.3,258.8L720.3,260.1L714.0,262.2L713.2,262.2L712.9,262.2L711.5,262.0L710.7,261.8L710.1,261.6L709.4,261.2L708.5,260.4L708.5,260.3L708.2,259.8L708.1,259.6L708.0,259.3L707.9,259.2L707.8,259.0L707.6,258.4L707.4,258.1L704.6,256.2L704.3,256.0L703.4,255.4L703.2,255.2L703.1,255.1L701.9,254.1L701.3,253.7L699.7,252.7L699.1,251.9L698.8,251.5L696.8,249.0L696.6,248.8L695.2,247.6L695.2,247.5L694.3,246.9L693.4,246.4L692.5,245.7L691.8,244.9L691.7,244.8L691.7,244.7L690.7,243.5L687.8,239.5L686.9,238.5L687.0,238.3L684.8,235.9L681.3,232.2L674.9,222.4L668.6,218.4L664.3,213.5L662.0,210.5L667.4,204.4L670.0,197.2L670.1,194.7L672.4,191.1L674.2,185.6L674.1,181.1L679.7,178.3L681.3,174.2L685.2,170.2L689.1,179.7L693.3,184.3L694.2,180.7L694.3,174.4L695.5,170.9L695.9,163.5L695.0,159.9L691.4,152.9L690.9,148.4L691.7,141.1L690.1,132.0L685.4,123.2L685.3,112.5L679.4,101.6L677.6,92.9L679.2,78.7L681.3,74.1L684.2,63.9L684.9,58.2L686.6,55.3L686.3,46.7L686.3,42.9L694.3,36.4L702.0,35.0L705.1,33.0L708.9,27.4L711.8,24.8L712.4,20.0L714.3,19.1L721.4,20.5L725.0,19.5L728.2,22.8L736.7,22.4L742.2,18.1L750.2,15.7L757.2,15.2L763.7,20.9L763.8,28.4L766.8,32.6L770.0,34.0L779.7,35.0L785.7,33.8L792.0,40.3L792.8,47.2L791.4,50.2L787.7,53.9L784.5,59.5L784.2,64.0L782.2,66.6L782.8,70.1L786.8,74.2L788.6,83.7L791.3,86.3L791.3,92.5L792.5,97.9L789.4,101.6L788.7,109.6L790.5,112.7L787.4,114.5L780.4,126.5L780.2,129.8L782.0,132.2L783.1,138.1L787.1,147.7L783.4,155.5L786.2,164.8L788.2,167.1L788.4,171.0L795.6,172.8L805.2,170.4L810.8,168.2L817.1,168.5L819.8,169.8L823.6,176.1L827.1,176.5L830.6,183.6L826.7,186.7L831.2,195.4L831.1,202.1L829.1,203.3L830.6,206.9L829.2,210.4L822.6,217.0L815.7,222.9L811.8,235.2L811.1,240.0L813.1,240.3L814.7,243.9Z","c":[741.7,146.9],"bb":[662.0,15.2,831.2,262.2]},{"n":"송파구","d":"M909.2,556.0L908.0,559.7L902.1,559.5L900.3,561.6L905.1,564.9L905.4,568.6L900.4,569.4L899.3,575.4L896.9,580.7L900.6,586.5L899.4,590.2L906.8,593.5L911.2,597.0L915.4,597.0L921.4,592.4L925.9,597.8L927.7,597.5L936.5,601.0L939.3,597.1L942.1,599.5L943.3,602.6L948.1,606.1L944.2,616.4L944.8,623.8L941.1,630.7L940.4,635.3L935.9,638.4L932.3,645.0L926.1,648.2L922.7,652.7L923.3,655.1L922.5,660.9L918.8,664.8L915.7,671.1L907.4,677.7L905.4,680.5L896.2,684.5L895.5,686.8L886.4,683.4L881.9,680.0L879.5,679.7L873.7,681.8L874.1,691.5L885.9,699.2L882.7,701.4L873.4,703.9L866.0,701.9L861.6,698.3L861.3,705.4L859.3,707.6L848.5,688.8L841.3,676.8L841.1,676.5L837.8,670.9L837.4,670.3L828.9,654.9L818.2,636.0L809.8,628.7L798.6,622.1L796.7,621.6L795.6,620.0L795.2,619.7L788.2,616.4L787.9,616.4L780.7,613.8L780.5,613.7L779.2,613.3L779.1,613.2L763.7,607.8L746.5,600.5L744.5,600.3L743.9,600.2L735.2,599.2L734.4,599.1L729.3,598.0L728.9,594.2L724.0,543.8L723.8,532.6L726.6,534.8L735.5,536.4L735.9,536.5L746.1,538.8L746.3,538.9L753.6,537.6L767.1,532.1L777.9,525.3L799.3,503.9L799.5,503.6L821.2,481.9L823.3,476.6L832.6,477.2L846.5,482.9L853.7,488.3L857.4,490.3L849.5,517.3L847.0,522.5L906.1,555.4L909.2,556.0Z","c":[838.1,589.8],"bb":[723.8,476.6,948.1,707.6]},{"n":"성동구","d":"M735.4,426.0L738.7,427.7L723.7,461.1L715.4,479.7L701.6,510.5L696.8,521.4L694.2,520.3L680.8,509.6L672.7,503.7L672.5,503.5L657.6,498.8L651.0,498.7L641.1,498.7L638.2,498.7L616.6,498.8L613.7,498.8L613.1,498.8L611.2,499.9L604.2,504.3L604.4,493.2L595.6,489.0L589.9,489.2L586.3,488.0L583.4,480.1L584.0,473.7L582.0,470.9L584.5,466.9L585.6,462.4L590.2,460.6L591.6,457.8L600.4,448.6L600.6,448.4L600.7,448.2L601.3,447.6L605.2,435.8L605.7,435.3L609.5,434.1L609.3,433.4L614.4,433.3L614.6,433.4L617.3,432.3L616.9,427.8L618.3,423.9L625.8,415.7L626.5,410.7L618.9,410.3L618.7,405.3L618.7,405.3L618.7,405.1L618.7,404.3L618.4,390.0L621.3,392.6L625.0,392.0L628.6,394.5L637.2,396.4L641.5,394.2L644.2,391.6L647.7,389.7L653.6,388.9L653.7,386.6L662.6,386.8L677.1,394.6L702.9,418.9L731.8,424.1L735.4,426.0Z","c":[660.6,452.9],"bb":[582.0,386.6,738.7,521.4]},{"n":"서대문구","d":"M450.3,308.1L450.2,308.5L454.7,307.4L462.3,310.9L464.7,320.3L461.0,324.8L461.7,331.1L460.5,339.4L460.9,347.5L462.1,352.3L461.1,358.7L462.5,362.1L460.3,366.2L456.6,366.6L451.5,369.4L456.1,376.0L463.0,383.4L476.5,399.9L482.9,408.4L483.3,408.8L485.1,411.4L485.2,411.6L485.9,412.7L486.0,413.0L489.6,419.9L482.8,422.5L482.6,422.7L482.1,423.1L482.1,423.2L481.1,424.0L481.1,424.1L477.0,427.1L476.9,427.2L476.3,427.6L476.2,427.6L474.5,428.3L474.3,428.4L472.5,428.6L471.6,428.7L471.0,429.0L464.9,434.2L457.8,433.7L422.4,436.3L410.2,441.3L404.7,445.6L402.1,443.0L401.5,439.6L401.5,439.3L401.9,436.2L387.1,429.4L387.1,427.6L387.2,427.4L387.7,422.0L391.2,415.9L385.7,410.5L382.7,408.8L367.6,404.5L350.0,394.5L349.7,394.4L344.6,391.4L328.6,377.7L328.0,376.0L333.4,370.2L349.0,351.6L349.8,350.8L354.3,343.8L361.1,347.6L361.8,356.3L368.7,355.4L373.4,356.7L375.6,355.2L375.8,351.5L380.1,347.1L380.6,344.2L386.5,343.6L390.5,340.3L389.5,337.3L389.9,330.7L395.9,321.8L401.9,316.4L406.1,315.5L413.3,311.8L415.9,312.9L421.3,309.2L422.5,303.3L418.8,299.7L419.1,296.1L422.1,295.9L424.2,290.4L427.9,290.1L428.1,286.6L434.0,283.0L440.0,278.1L443.9,273.3L444.5,280.1L446.5,281.2L449.5,287.5L452.8,290.0L448.7,297.9L451.1,304.8L450.3,308.1Z","c":[416.8,372.5],"bb":[328.0,273.3,489.6,445.6]},{"n":"양천구","d":"M263.8,465.2L263.8,465.2L264.2,465.2L264.3,465.1L270.9,464.8L277.7,461.8L280.5,465.5L280.5,465.5L280.6,465.5L280.6,465.5L281.0,466.1L281.3,466.6L285.9,472.9L285.9,473.1L286.0,474.5L286.0,474.9L287.0,476.1L287.0,476.1L288.8,479.2L288.8,479.2L288.8,480.2L288.8,480.6L288.8,480.6L288.9,481.2L289.0,481.4L290.3,485.5L290.5,485.9L290.8,486.7L291.1,487.3L291.2,487.5L291.3,487.8L291.4,488.1L291.4,488.1L292.3,489.8L292.5,490.1L292.6,490.2L292.7,490.3L292.8,490.4L293.4,491.8L294.1,493.5L295.1,495.3L295.5,496.1L299.0,500.6L299.1,500.8L299.6,502.0L299.7,502.1L300.0,503.1L300.0,503.5L300.0,503.6L300.0,503.8L300.1,503.9L300.0,504.0L300.0,504.0L300.0,504.4L299.8,505.1L299.5,505.6L299.3,506.0L299.3,506.0L299.1,506.1L299.1,506.2L298.8,506.3L298.4,506.6L297.8,507.0L296.7,507.8L296.6,507.9L296.3,508.4L296.2,508.5L296.2,508.6L296.2,509.1L296.2,509.4L296.3,509.5L297.5,510.6L298.2,510.6L298.4,510.5L298.6,510.5L298.9,510.6L300.4,510.7L301.1,511.1L301.3,511.3L300.8,512.1L300.8,512.2L300.3,513.0L300.3,513.0L300.2,513.1L299.8,513.9L299.6,514.2L298.5,516.2L298.3,516.0L298.3,516.0L294.7,515.1L294.2,515.2L294.1,515.2L293.3,515.6L293.0,515.7L292.9,515.7L292.8,515.8L292.7,515.9L290.7,517.6L290.7,517.6L290.6,517.7L290.0,518.1L289.9,518.1L289.7,518.2L288.3,518.8L288.2,518.8L288.0,519.0L287.9,519.0L287.8,519.1L287.7,519.1L287.0,519.5L286.6,519.8L286.6,519.8L286.5,519.8L286.5,519.9L286.4,519.9L286.2,520.0L286.1,520.1L286.1,520.1L285.8,520.3L285.7,520.4L285.4,520.7L285.4,520.7L285.4,520.7L285.4,520.8L285.3,521.0L285.2,521.0L285.2,521.1L285.2,521.1L285.1,522.1L285.1,522.4L285.0,522.9L285.0,522.9L284.8,523.6L284.7,523.7L284.6,523.8L284.5,523.9L283.7,524.5L283.5,524.6L283.3,524.6L283.3,524.6L282.8,524.7L282.3,524.6L282.0,524.4L281.9,524.4L280.0,523.3L279.8,523.3L278.0,523.2L277.7,523.4L277.6,523.5L277.5,523.7L277.4,523.7L277.3,524.1L277.3,524.1L277.3,524.4L277.3,524.5L277.3,524.6L277.4,524.8L278.4,526.3L278.6,526.7L278.6,526.7L278.6,526.8L278.6,526.8L278.6,526.9L278.6,527.7L278.5,527.8L278.5,527.8L278.5,527.9L278.5,527.9L278.5,528.0L278.5,528.0L278.2,528.4L278.2,528.4L278.1,528.6L278.0,528.6L278.0,528.6L277.7,528.9L277.5,529.0L277.2,529.1L277.0,529.1L276.9,529.1L276.8,529.1L276.6,529.2L276.4,529.2L274.7,529.2L274.5,529.2L274.5,529.2L274.3,529.2L274.2,529.2L274.1,529.2L273.9,529.3L273.8,529.4L273.5,529.6L272.8,530.3L272.5,531.2L272.5,531.2L272.5,532.2L272.5,532.3L272.5,532.5L272.5,532.5L272.7,533.0L272.8,533.3L273.1,534.1L273.2,534.7L273.2,536.8L273.2,537.7L273.5,538.9L273.4,539.0L274.4,544.0L274.5,544.6L271.5,549.1L272.1,551.7L274.6,553.2L274.8,553.6L274.8,553.7L274.1,554.0L272.6,553.7L272.3,554.3L272.4,554.6L273.3,555.4L273.4,555.8L273.2,556.1L272.0,557.6L271.6,557.8L270.5,560.9L270.2,563.2L270.2,563.4L270.8,566.2L270.2,566.5L267.8,565.5L267.6,565.7L267.2,566.6L267.3,567.7L267.2,568.1L266.7,569.0L264.2,569.3L264.2,569.4L261.7,572.4L261.5,572.6L261.3,573.1L261.5,573.5L261.7,574.1L262.8,574.5L263.4,574.0L263.6,573.5L263.5,572.7L263.4,571.7L264.3,571.1L265.0,571.7L266.4,572.9L267.2,573.0L267.8,573.3L268.0,573.5L267.2,574.4L267.1,574.2L264.7,573.8L264.3,575.0L264.3,575.0L264.5,576.0L265.3,577.6L265.1,577.9L265.0,578.1L264.9,578.2L264.8,578.3L263.4,578.6L262.4,578.1L261.7,578.3L261.5,578.5L261.4,578.6L261.4,578.7L261.3,578.8L261.2,578.9L261.2,580.6L262.5,581.3L263.3,581.7L263.7,582.7L263.9,583.4L263.8,583.9L263.2,584.2L262.9,584.3L262.6,584.5L263.2,586.8L263.1,587.0L262.8,587.7L262.4,588.5L261.6,591.1L260.8,592.4L260.7,593.3L260.9,594.0L260.9,594.1L260.5,596.0L258.5,595.2L258.1,594.9L256.3,594.1L256.3,594.0L255.4,592.6L253.4,589.4L248.8,592.1L245.1,590.8L243.6,590.6L243.4,590.5L242.5,590.1L242.2,590.0L241.0,589.9L240.3,590.0L239.5,590.6L239.4,590.7L239.3,591.0L239.0,591.6L237.6,591.5L236.7,591.5L234.8,588.2L234.9,586.8L234.7,586.6L234.7,585.8L235.4,584.8L237.0,583.0L237.1,582.6L237.8,581.6L236.9,582.3L235.6,583.1L232.0,585.3L230.8,585.8L229.1,586.4L226.5,582.0L224.0,576.8L221.4,577.7L217.5,579.1L213.8,575.9L209.3,575.2L207.4,576.2L203.0,577.7L201.1,580.0L198.4,578.6L198.4,578.5L197.0,578.5L195.3,580.5L194.8,582.2L194.7,582.4L194.5,582.6L193.0,583.3L192.3,584.0L191.6,585.4L188.8,589.2L185.8,590.0L185.2,589.7L182.0,588.5L178.6,593.3L176.5,593.6L174.2,596.8L168.9,598.1L166.0,596.6L165.9,596.5L165.6,596.2L165.3,595.7L165.0,595.0L164.8,594.9L163.7,594.5L163.6,594.4L163.5,594.3L163.3,593.9L161.1,592.6L160.8,592.2L160.2,591.3L159.8,590.1L159.2,589.1L158.5,588.4L158.4,588.3L157.9,587.8L158.8,583.1L158.8,582.6L153.9,581.0L150.7,580.6L149.8,581.0L149.3,581.1L148.8,575.3L142.5,575.0L141.7,574.0L143.0,567.0L142.6,563.1L140.6,561.7L139.9,557.8L143.2,553.3L145.9,546.2L144.7,537.4L148.6,531.0L151.9,528.9L152.6,526.3L149.3,517.2L145.7,516.8L140.6,508.4L140.9,505.0L137.0,501.8L138.3,496.6L138.0,492.4L136.2,487.0L137.5,484.1L141.8,482.3L142.1,482.1L145.3,481.1L147.0,477.3L146.8,471.4L151.5,463.4L155.8,462.9L157.4,468.8L155.7,474.9L156.9,478.2L156.3,481.2L163.8,480.6L165.3,486.6L168.7,493.6L166.9,496.8L181.4,526.9L201.4,522.6L237.5,516.9L236.2,498.2L237.1,484.7L233.1,472.6L238.1,452.6L241.8,454.1L252.5,462.2L259.8,465.1L263.8,465.2Z","c":[217.2,532.0],"bb":[136.2,452.6,301.3,598.1]},{"n":"영등포구","d":"M276.9,437.1L279.1,438.5L292.1,446.7L295.5,449.4L310.9,457.9L321.1,462.0L325.7,468.1L325.7,468.2L325.7,468.2L328.8,473.7L335.1,481.9L335.1,481.9L335.2,481.9L363.6,481.9L363.6,481.9L364.5,481.9L395.5,481.8L405.2,486.4L408.0,488.1L415.7,492.7L429.2,503.5L430.1,504.9L439.9,520.7L440.3,521.4L442.7,525.3L442.8,553.9L442.0,553.6L417.4,558.3L405.1,558.8L401.0,559.8L392.9,560.3L387.8,559.9L387.5,563.2L387.3,563.3L387.5,563.9L388.0,564.5L387.7,567.1L387.5,567.1L387.6,568.1L387.6,568.2L384.6,568.8L384.2,569.0L384.2,569.0L373.7,602.0L373.2,603.4L372.2,606.6L372.1,606.6L372.1,606.6L372.0,610.3L372.0,611.2L369.9,614.0L358.1,617.1L357.5,617.1L356.0,617.3L356.0,617.3L354.1,617.6L353.5,617.7L339.0,639.9L338.4,640.8L331.6,651.4L331.2,651.9L331.2,651.9L327.7,651.2L323.8,649.1L323.4,648.9L322.6,648.4L321.4,647.6L320.1,646.8L319.8,646.6L319.1,646.1L315.7,640.9L315.0,639.9L314.7,639.4L314.2,637.3L313.7,635.4L312.6,630.5L312.4,629.6L312.0,628.0L311.8,626.9L311.6,625.9L310.9,622.4L310.9,622.3L310.7,621.5L310.6,620.3L310.0,617.5L310.0,616.8L309.9,616.0L309.4,613.5L309.4,612.3L309.3,612.2L308.1,607.6L307.9,607.3L307.8,607.0L307.7,606.9L307.5,606.6L306.7,605.6L306.6,605.5L306.5,605.0L306.4,603.2L306.4,603.0L306.5,602.8L306.7,602.0L306.8,599.3L307.0,599.0L307.2,598.7L306.6,597.6L306.2,597.0L307.3,592.9L307.4,592.8L307.5,592.8L309.1,592.2L309.1,591.5L308.1,588.5L308.1,588.3L307.7,587.2L307.5,586.5L307.2,586.1L306.0,581.9L305.7,581.2L304.8,578.6L303.2,575.4L301.3,574.6L299.2,571.4L299.2,571.4L298.9,570.9L299.0,569.8L296.8,569.8L295.8,569.5L294.5,567.5L292.0,566.7L287.9,565.7L286.8,565.4L285.6,563.4L282.3,559.2L274.6,553.2L272.1,551.7L271.5,549.1L274.5,544.6L274.4,544.0L273.4,539.0L273.5,538.9L273.2,537.7L273.2,536.8L273.2,534.7L273.1,534.1L272.8,533.3L272.7,533.0L272.5,532.5L272.5,532.5L272.5,532.3L272.5,532.2L272.5,531.2L272.5,531.2L272.8,530.3L273.5,529.6L273.8,529.4L273.9,529.3L274.1,529.2L274.2,529.2L274.3,529.2L274.5,529.2L274.5,529.2L274.7,529.2L276.4,529.2L276.6,529.2L276.8,529.1L276.9,529.1L277.0,529.1L277.2,529.1L277.5,529.0L277.7,528.9L278.0,528.6L278.0,528.6L278.1,528.6L278.2,528.4L278.2,528.4L278.5,528.0L278.5,528.0L278.5,527.9L278.5,527.9L278.5,527.8L278.5,527.8L278.6,527.7L278.6,526.9L278.6,526.8L278.6,526.8L278.6,526.7L278.6,526.7L278.4,526.3L277.4,524.8L277.3,524.6L277.3,524.5L277.3,524.4L277.3,524.1L277.3,524.1L277.4,523.7L277.5,523.7L277.6,523.5L277.7,523.4L278.0,523.2L279.8,523.3L280.0,523.3L281.9,524.4L282.0,524.4L282.3,524.6L282.8,524.7L283.3,524.6L283.3,524.6L283.5,524.6L283.7,524.5L284.5,523.9L284.6,523.8L284.7,523.7L284.8,523.6L285.0,522.9L285.0,522.9L285.1,522.4L285.1,522.1L285.2,521.1L285.2,521.1L285.2,521.0L285.3,521.0L285.4,520.8L285.4,520.7L285.4,520.7L285.4,520.7L285.7,520.4L285.8,520.3L286.1,520.1L286.1,520.1L286.2,520.0L286.4,519.9L286.5,519.9L286.5,519.8L286.6,519.8L286.6,519.8L287.0,519.5L287.7,519.1L287.8,519.1L287.9,519.0L288.0,519.0L288.2,518.8L288.3,518.8L289.7,518.2L289.9,518.1L290.0,518.1L290.6,517.7L290.7,517.6L290.7,517.6L292.7,515.9L292.8,515.8L292.9,515.7L293.0,515.7L293.3,515.6L294.1,515.2L294.2,515.2L294.7,515.1L298.3,516.0L298.3,516.0L298.5,516.2L299.6,514.2L299.8,513.9L300.2,513.1L300.3,513.0L300.3,513.0L300.8,512.2L300.8,512.1L301.3,511.3L301.1,511.1L300.4,510.7L298.9,510.6L298.6,510.5L298.4,510.5L298.2,510.6L297.5,510.6L296.3,509.5L296.2,509.4L296.2,509.1L296.2,508.6L296.2,508.5L296.3,508.4L296.6,507.9L296.7,507.8L297.8,507.0L298.4,506.6L298.8,506.3L299.1,506.2L299.1,506.1L299.3,506.0L299.3,506.0L299.5,505.6L299.8,505.1L300.0,504.4L300.0,504.0L300.0,504.0L300.1,503.9L300.0,503.8L300.0,503.6L300.0,503.5L300.0,503.1L299.7,502.1L299.6,502.0L299.1,500.8L299.0,500.6L295.5,496.1L295.1,495.3L294.1,493.5L293.4,491.8L292.8,490.4L292.7,490.3L292.6,490.2L292.5,490.1L292.3,489.8L291.4,488.1L291.4,488.1L291.3,487.8L291.2,487.5L291.1,487.3L290.8,486.7L290.5,485.9L290.3,485.5L289.0,481.4L288.9,481.2L288.8,480.6L288.8,480.6L288.8,480.2L288.8,479.2L288.8,479.2L287.0,476.1L287.0,476.1L286.0,474.9L286.0,474.5L285.9,473.1L285.9,472.9L281.3,466.6L281.0,466.1L280.6,465.5L280.6,465.5L280.5,465.5L280.5,465.5L277.7,461.8L273.9,455.1L273.7,454.8L271.1,450.9L271.0,446.9L270.9,446.5L273.9,446.5L274.0,441.7L276.9,437.1Z","c":[348.1,539.2],"bb":[270.9,437.1,442.8,651.9]},{"n":"용산구","d":"M508.2,440.9L509.2,442.0L509.6,442.3L510.2,442.7L511.7,446.4L516.4,445.0L516.7,444.5L518.8,444.4L524.3,446.9L527.7,444.9L533.2,451.7L540.3,452.7L545.7,457.5L546.1,458.8L548.2,460.8L548.9,462.4L551.1,464.4L554.6,461.9L554.8,461.3L556.2,459.0L556.9,458.0L563.7,456.0L564.7,456.2L569.2,457.1L569.3,457.1L572.8,455.4L573.7,460.0L577.1,461.5L574.5,467.6L579.9,474.5L584.0,473.7L583.4,480.1L586.3,488.0L589.9,489.2L595.6,489.0L604.4,493.2L604.2,504.3L598.4,509.9L591.9,517.7L583.0,529.6L578.0,536.0L560.0,551.5L558.1,553.0L554.6,555.8L552.6,557.4L540.2,567.3L528.0,587.0L515.7,587.0L511.2,587.0L510.3,587.0L509.3,586.8L503.4,585.6L491.1,579.6L483.7,577.1L478.8,574.1L469.8,566.2L460.5,561.6L458.8,560.7L454.3,558.4L442.8,553.9L442.7,525.3L440.3,521.4L439.9,520.7L430.1,504.9L431.3,501.3L434.5,499.0L439.7,499.5L439.8,499.5L445.3,497.7L451.5,492.2L451.7,491.6L452.8,489.4L456.7,487.8L459.7,481.2L462.6,479.2L460.7,476.5L461.7,470.6L467.3,467.0L469.5,463.8L474.9,460.1L475.8,459.8L476.2,456.8L473.7,452.9L473.3,452.5L472.5,451.4L480.6,443.5L488.9,439.0L488.8,441.3L496.6,441.3L501.2,445.3L506.2,446.7L508.2,440.9Z","c":[514.5,512.2],"bb":[430.1,439.0,604.4,587.0]}],"c":[{"r":1,"gs":["마포구"],"dn":"도화동","s":35.6,"t":1149.3,"n":1184.9,"q":33.33,"A":[37.54158516058275,126.95338725690002],"B":[37.541807180276535,126.95367743835776],"p":[451.44,481.07],"pa":[451.1,481.41],"pb":[451.79,480.74],"dem":89.7,"bal":99.58,"bar":true,"rv":["제외","철도 장벽"]},{"r":2,"gs":["강북구","성북구"],"dn":"미아동","s":48.7,"t":720.9,"n":769.6,"q":15.82,"A":[37.61229922619042,127.02983785913568],"B":[37.61251591876021,127.0303171687533],"p":[634.32,267.94],"pa":[633.75,268.27],"pb":[634.9,267.61],"dem":93.32,"bal":98.38,"bar":false,"rv":["추가확인","지하철역·지하통로 영향 가능"],"st":["현장확인","미아사거리역 인접 - 비개찰 지하횡단 가능 여부 현장 확인"],"acc":[368.3,48.3,353.0],"hd":"송천동","bd":"구 경계 지점 (강북구·성북구)"},{"r":3,"gs":["구로구"],"dn":"신도림동","s":44.8,"t":613.5,"n":658.2,"q":14.7,"A":[37.50681094091354,126.87757321736717],"B":[37.50687233796599,126.87707265632353],"p":[269.36,586.13],"pa":[269.96,586.22],"pb":[268.77,586.04],"dem":77.36,"bal":97.74,"bar":false,"rv":["제외","대형단지/보행망 단절"]},{"r":4,"gs":["서대문구"],"dn":"연희동","s":18.4,"t":487.1,"n":505.5,"q":27.47,"A":[37.56723353999998,126.93037902370001],"B":[37.5672758289088,126.93017752657674],"p":[395.88,404.04],"pa":[396.13,404.1],"pb":[395.64,403.97],"dem":78.29,"bal":97.45,"bar":false,"rv":["제외","보행 네트워크 연결오류 가능"]},{"r":5,"gs":["도봉구"],"dn":"도봉동","s":46.1,"t":736.8,"n":782.9,"q":16.97,"A":[37.67792311403217,127.04521733017529],"B":[37.67809969886725,127.04474354781318],"p":[669.93,70.2],"pa":[670.5,70.47],"pb":[669.36,69.93],"dem":71.36,"bal":96.49,"bar":true,"rv":["제외","철도 장벽"]},{"r":6,"gs":["관악구"],"dn":"봉천동","s":56.2,"t":578.7,"n":634.9,"q":11.3,"A":[37.476629548326024,126.96420426415926],"B":[37.47704691838842,126.9645644555598],"p":[477.37,676.56],"pa":[476.94,677.19],"pb":[477.8,675.93],"dem":85.91,"bal":96.29,"bar":false,"rv":["추가확인","낙성대역·지하통로 영향 가능"],"st":["제외","낙성대역 B1 대합실/출구 연결 영향 가능성 높음"]},{"r":7,"gs":["관악구"],"dn":"봉천동","s":56.3,"t":575.3,"n":631.6,"q":11.22,"A":[37.48844115687705,126.9577589970253],"B":[37.48872070850977,126.95829030646667],"p":[462.18,641.17],"pa":[461.54,641.59],"pb":[462.81,640.75],"dem":85.06,"bal":96.26,"bar":false,"rv":["유지","도로 양측 명확, 특수장벽 없음"],"st":["강하게 유지","횡단보도 위치로 인한 우회 구조 명확"],"acc":[265.4,34.7,331.4],"hd":"청림동"},{"r":8,"gs":["동작구"],"dn":"상도동","s":50.7,"t":501.8,"n":552.5,"q":10.91,"A":[37.49851397123042,126.93343495781866],"B":[37.49872937913763,126.93394031379968],"p":[404.03,610.9],"pa":[403.43,611.23],"pb":[404.63,610.58],"dem":93.27,"bal":96.06,"bar":false,"rv":["유지","도로 양측 명확, 특수장벽 없음"],"st":["유지","횡단보도 위치로 인한 우회 구조 타당"],"acc":[352.0,14.2,186.2],"hd":"상도3동"},{"r":9,"gs":["송파구"],"dn":"가락동","s":35.0,"t":399.3,"n":434.3,"q":12.42,"A":[37.495790346539216,127.1224414359311],"B":[37.495952481956614,127.12278063435274],"p":[855.41,619.19],"pa":[855.0,619.44],"pb":[855.81,618.95],"dem":95.46,"bal":95.95,"bar":false,"rv":["제외","대형 시설부지/경계 영향"]},{"r":10,"gs":["용산구"],"dn":"용산동2가","s":49.2,"t":472.5,"n":521.7,"q":10.6,"A":[37.539557729402866,126.98699652968759],"B":[37.53956267064335,126.9864393468956],"p":[530.73,487.51],"pa":[531.4,487.52],"pb":[530.06,487.5],"dem":73.08,"bal":95.8,"bar":false,"rv":["제외","대형 필지·단지 내부 연결 영향"]},{"r":11,"gs":["영등포구"],"dn":"당산동1가","s":39.8,"t":406.5,"n":446.3,"q":11.2,"A":[37.52035147962166,126.89521961937206],"B":[37.52039078165623,126.8956677924492],"p":[312.66,545.35],"pa":[312.12,545.41],"pb":[313.19,545.29],"dem":68.87,"bal":95.78,"bar":false,"rv":["유지","도로 양측 형태 양호"]},{"r":12,"gs":["종로구"],"dn":"와룡동","s":55.6,"t":530.9,"n":586.4,"q":10.56,"A":[37.57922027781727,126.99664660219557],"B":[37.5795264064676,126.99614868976936],"p":[553.86,367.51],"pa":[554.45,367.97],"pb":[553.26,367.05],"dem":85.83,"bal":95.76,"bar":false,"rv":["추가확인","하천·공원/시설 경계 영향 확인"]},{"r":13,"gs":["강서구"],"dn":"방화동","s":56.7,"t":534.8,"n":591.5,"q":10.43,"A":[37.572772511864194,126.80978550057694],"B":[37.57324843406346,126.81001989398753],"p":[108.28,386.69],"pa":[108.0,387.4],"pb":[108.56,385.97],"dem":71.88,"bal":95.6,"bar":false,"rv":["유지","도로 양측 형태 양호"]},{"r":14,"gs":["종로구"],"dn":"내자동","s":54.3,"t":502.7,"n":557.0,"q":10.26,"A":[37.5756331843332,126.97164901454666],"B":[37.57612031787212,126.97159264938244],"p":[494.66,378.05],"pa":[494.73,378.78],"pb":[494.59,377.31],"dem":84.77,"bal":95.42,"bar":false,"rv":["추가확인","경복궁역·지하통로 영향 가능"]},{"r":15,"gs":["강동구"],"dn":"명일동","s":30.3,"t":656.4,"n":686.8,"q":22.64,"A":[37.55229415478952,127.14435704677638],"B":[37.55229342998172,127.14401354504031],"p":[906.95,449.13],"pa":[907.36,449.13],"pb":[906.54,449.13],"dem":67.49,"bal":95.37,"bar":false,"rv":["추가확인","명일역·지하통로 영향 가능"],"st":["제외","명일역 B1 대합실/출구 연결 영향 가능성 높음"]},{"r":16,"gs":["동작구"],"dn":"상도동","s":45.2,"t":412.8,"n":458.0,"q":10.13,"A":[37.504960169045354,126.94221513040638],"B":[37.505294153997276,126.94192185974553],"p":[424.05,591.3],"pa":[424.4,591.8],"pb":[423.7,590.79],"dem":77.45,"bal":95.25,"bar":false,"rv":["유지","도로 양측 형태 양호"],"st":["강하게 유지","횡단보도 위치로 인한 우회 구조 명확"],"acc":[415.0,19.3,23.7],"hd":"상도2동"},{"r":17,"gs":["서초구"],"dn":"서초동","s":58.3,"t":1114.6,"n":1172.9,"q":20.12,"A":[37.498829592026034,127.01689568327821],"B":[37.4991847071915,127.0173815377856],"p":[603.41,609.74],"pa":[602.83,610.28],"pb":[603.99,609.21],"dem":67.12,"bal":95.21,"bar":false,"rv":["제외","아파트 단지 내부 구조"]},{"r":18,"gs":["성동구"],"dn":"옥수동","s":51.3,"t":572.9,"n":624.3,"q":12.16,"A":[37.54225403992919,127.01239736416095],"B":[37.542698438964585,127.01223494760265],"p":[591.89,478.72],"pa":[592.08,479.39],"pb":[591.7,478.05],"dem":67.05,"bal":95.15,"bar":false,"rv":["추가확인","대형 필지 영향 확인"]},{"r":19,"gs":["관악구","동작구"],"fix":"노원구","dn":"신림동","s":54.7,"t":608.7,"n":663.4,"q":12.14,"A":[37.48711938674782,126.91332432047685],"B":[37.48754917488907,126.91302207264296],"p":[355.02,644.93],"pa":[355.38,645.57],"pb":[354.66,644.28],"dem":66.64,"bal":95.02,"bar":true,"rv":["제외","철도·하천·역사 구조 영향"]},{"r":20,"gs":["영등포구"],"dn":"신길동","s":46.9,"t":469.6,"n":516.5,"q":11.02,"A":[37.513683576484716,126.91825575237559],"B":[37.513373842884,126.91861677536276],"p":[367.59,565.97],"pa":[367.16,565.51],"pb":[368.02,566.44],"dem":65.73,"bal":94.68,"bar":false,"rv":["유지","도로 양측 명확, 비도로 장벽 영향 적음"],"st":["현장확인","우회 구조는 타당하나 대형 필지/교차로 영향 확인 필요"],"acc":[388.0,37.7,90.9],"hd":"신길1동"},{"r":21,"gs":["중구","종로구"],"dn":"종로6가","s":39.8,"t":413.6,"n":453.4,"q":11.4,"A":[37.569632803542326,127.0071435642482],"B":[37.56988381112433,127.00682202532334],"p":[579.15,396.49],"pa":[579.53,396.87],"pb":[578.76,396.11]},{"r":22,"gs":["강동구"],"dn":"고덕동","s":38.2,"t":344.2,"n":382.4,"q":10.01,"A":[37.556806688290415,127.16753321090212],"B":[37.55715054733238,127.16751364498299],"p":[962.71,435.01],"pa":[962.73,435.53],"pb":[962.69,434.49]},{"r":23,"gs":["종로구"],"dn":"종로5가","s":44.9,"t":373.4,"n":418.3,"q":9.31,"A":[37.56974157287274,127.00457763724127],"B":[37.570143704279644,127.00451954027211],"p":[573.33,395.93],"pa":[573.4,396.54],"pb":[573.26,395.33]},{"r":24,"gs":["성동구"],"dn":"행당동","s":47.8,"t":453.8,"n":501.6,"q":10.5,"A":[37.560891569598084,127.03621960703781],"B":[37.5612829774781,127.03599412256624],"p":[648.73,422.62],"pa":[649.0,423.21],"pb":[648.46,422.04]},{"r":25,"gs":["마포구"],"dn":"상암동","s":56.9,"t":470.5,"n":527.4,"q":9.27,"A":[37.57566024358307,126.89422845583852],"B":[37.575920106212244,126.89478399679372],"p":[310.42,378.31],"pa":[309.75,378.7],"pb":[311.08,377.92]},{"r":26,"gs":["송파구"],"dn":"문정동","s":52.3,"t":431.6,"n":483.9,"q":9.25,"A":[37.48632963013811,127.12898178190066],"B":[37.48677646510806,127.12879269367832],"p":[870.4,647.28],"pa":[870.63,647.95],"pb":[870.17,646.61]},{"r":27,"gs":["관악구"],"dn":"봉천동","s":30.0,"t":336.8,"n":366.8,"q":12.24,"A":[37.49047080815987,126.95495858938449],"B":[37.49074084603908,126.9549584272374],"p":[454.85,635.07],"pa":[454.85,635.47],"pb":[454.85,634.66]},{"r":28,"gs":["중랑구"],"dn":"상봉동","s":39.6,"t":356.1,"n":395.7,"q":10.0,"A":[37.605416837573344,127.09226045321702],"B":[37.605772613431085,127.0922938836883],"p":[782.93,288.47],"pa":[782.89,289.01],"pb":[782.97,287.94]},{"r":29,"gs":["서대문구"],"dn":"북가좌동","s":26.9,"t":702.0,"n":728.9,"q":27.08,"A":[37.57558475386902,126.91073240341592],"B":[37.57569117891398,126.91045849801576],"p":[348.86,378.77],"pa":[349.19,378.93],"pb":[348.53,378.61]},{"r":30,"gs":["관악구"],"dn":"봉천동","s":48.0,"t":383.3,"n":431.3,"q":8.98,"A":[37.49146028347154,126.95659360394133],"B":[37.4916763250305,126.95706450564624],"p":[459.32,632.16],"pa":[458.76,632.49],"pb":[459.88,631.84]},{"r":31,"gs":["용산구"],"dn":"후암동","s":34.5,"t":330.3,"n":364.8,"q":10.57,"A":[37.548151723027594,126.97756026890288],"B":[37.548235842473964,126.9779363425792],"p":[509.3,461.49],"pa":[508.85,461.61],"pb":[509.75,461.36]},{"r":32,"gs":["노원구"],"dn":"하계동","s":43.8,"t":827.9,"n":871.7,"q":19.92,"A":[37.636253130925475,127.06928777339715],"B":[37.636613687937654,127.06908666732727],"p":[727.77,195.52],"pa":[728.01,196.06],"pb":[727.53,194.98]},{"r":33,"gs":["노원구"],"dn":"하계동","s":54.1,"t":710.0,"n":764.1,"q":14.12,"A":[37.6375896696998,127.06721702407916],"B":[37.63771519799921,127.0678099576526],"p":[723.77,191.85],"pa":[723.06,192.04],"pb":[724.47,191.66]},{"r":34,"gs":["서대문구"],"dn":"홍제동","s":41.8,"t":331.8,"n":373.5,"q":8.94,"A":[37.58943113489614,126.94314563370561],"B":[37.589657226510916,126.94352398786057],"p":[427.08,336.85],"pa":[426.63,337.19],"pb":[427.53,336.51]},{"r":35,"gs":["종로구"],"dn":"동숭동","s":44.7,"t":349.0,"n":393.7,"q":8.81,"A":[37.57785272625946,127.00204623086063],"B":[37.57789304793691,127.00255000452559],"p":[567.95,372.03],"pa":[567.35,372.09],"pb":[568.56,371.97]},{"r":36,"gs":["영등포구"],"dn":"여의도동","s":55.0,"t":458.4,"n":513.3,"q":9.34,"A":[37.51639350273895,126.92866496974443],"B":[37.51654189850845,126.92807153133066],"p":[391.32,557.11],"pa":[392.03,557.34],"pb":[390.61,556.89]},{"r":37,"gs":["강북구"],"dn":"미아동","s":42.6,"t":376.2,"n":418.7,"q":9.84,"A":[37.626490998058365,127.02855298657326],"B":[37.62685465327677,127.0283996669617],"p":[630.5,224.94],"pa":[630.68,225.49],"pb":[630.32,224.39]},{"r":38,"gs":["영등포구"],"dn":"당산동3가","s":49.7,"t":382.5,"n":432.2,"q":8.7,"A":[37.52594238564418,126.89657699151756],"B":[37.5258936028605,126.8971357637494],"p":[316.03,528.63],"pa":[315.37,528.56],"pb":[316.7,528.7]},{"r":39,"gs":["마포구"],"dn":"신수동","s":57.8,"t":443.2,"n":501.0,"q":8.66,"A":[37.549941201196994,126.93823349026975],"B":[37.55020467705109,126.9387985718165],"p":[415.57,455.82],"pa":[414.89,456.22],"pb":[416.24,455.43]},{"r":40,"gs":["강동구"],"dn":"둔촌동","s":34.5,"t":499.5,"n":534.0,"q":15.48,"A":[37.52960056736169,127.14920293495112],"B":[37.5296356101438,127.14881491809632],"p":[918.48,517.48],"pa":[918.94,517.53],"pb":[918.01,517.42]},{"r":41,"gs":["관악구"],"dn":"봉천동","s":37.7,"t":319.3,"n":357.0,"q":9.47,"A":[37.486060417883735,126.93728164592939],"B":[37.486362611252915,126.93747668615268],"p":[412.85,648.31],"pa":[412.62,648.77],"pb":[413.08,647.86]},{"r":42,"gs":["중구"],"dn":"남대문로3가","s":55.6,"t":424.5,"n":480.1,"q":8.63,"A":[37.56072599729763,126.97836217870325],"B":[37.56119281539427,126.9781320577813],"p":[510.49,423.01],"pa":[510.77,423.71],"pb":[510.22,422.31]},{"r":43,"gs":["구로구"],"dn":"개봉동","s":58.9,"t":444.4,"n":503.3,"q":8.54,"A":[37.493009339118814,126.85658228065039],"B":[37.4930592197296,126.85591877249914],"p":[219.02,627.75],"pa":[219.81,627.82],"pb":[218.22,627.67]},{"r":44,"gs":["동작구"],"dn":"본동","s":52.4,"t":464.4,"n":516.8,"q":9.86,"A":[37.51339063130519,126.9525082975456],"B":[37.5134905208755,126.95192860789726],"p":[448.3,566.24],"pa":[449.0,566.39],"pb":[447.61,566.09]},{"r":45,"gs":["성북구"],"dn":"정릉동","s":54.6,"t":410.8,"n":465.3,"q":8.53,"A":[37.61297425140824,127.00867288191598],"B":[37.61345103555289,127.00852152308529],"p":[583.0,265.51],"pa":[583.18,266.23],"pb":[582.82,264.79]},{"r":46,"gs":["관악구"],"dn":"봉천동","s":59.0,"t":1175.8,"n":1234.9,"q":20.92,"A":[37.475746437643814,126.96654869644296],"B":[37.47626581003475,126.96669307473285],"p":[482.71,679.07],"pa":[482.54,679.85],"pb":[482.89,678.29]},{"r":47,"gs":["구로구"],"dn":"고척동","s":46.2,"t":358.0,"n":404.3,"q":8.75,"A":[37.50573834502976,126.86051207083531],"B":[37.50595911858158,126.86095552626446],"p":[229.73,589.12],"pa":[229.2,589.45],"pb":[230.26,588.79]},{"r":48,"gs":["강북구"],"dn":"우이동","s":32.7,"t":333.5,"n":366.2,"q":11.21,"A":[37.66197814733524,127.01310551757136],"B":[37.66203770262452,127.01346836526119],"p":[594.21,118.44],"pa":[593.78,118.53],"pb":[594.64,118.35]},{"r":49,"gs":["서초구"],"dn":"서초동","s":56.5,"t":528.3,"n":584.7,"q":10.36,"A":[37.48266542796495,127.0047629973348],"B":[37.483120624781776,127.00504863829717],"p":[574.18,658.31],"pa":[573.84,659.0],"pb":[574.53,657.63]},{"r":50,"gs":["성북구"],"dn":"정릉동","s":49.1,"t":362.5,"n":411.6,"q":8.38,"A":[37.60329928821329,127.0118099585506],"B":[37.60357933014435,127.01224129412789],"p":[591.2,294.97],"pa":[590.68,295.39],"pb":[591.71,294.55]},{"r":51,"gs":["성북구"],"dn":"정릉동","s":24.5,"t":311.0,"n":335.5,"q":13.68,"A":[37.60373696627113,127.01462590566099],"B":[37.60385365107763,127.0148617986299],"p":[597.69,293.9],"pa":[597.41,294.07],"pb":[597.97,293.72]},{"r":52,"gs":["영등포구"],"dn":"영등포동4가","s":49.7,"t":358.1,"n":407.7,"q":8.21,"A":[37.518012032539204,126.905387879392],"B":[37.5183666055,126.905730702],"p":[336.83,551.93],"pa":[336.42,552.46],"pb":[337.24,551.39]},{"r":53,"gs":["용산구"],"dn":"효창동","s":58.1,"t":419.2,"n":477.3,"q":8.21,"A":[37.539102021393575,126.96165382538594],"B":[37.539625909528915,126.9616635823244],"p":[470.86,488.1],"pa":[470.85,488.89],"pb":[470.87,487.31]},{"r":54,"gs":["노원구"],"dn":"월계동","s":40.6,"t":303.5,"n":344.0,"q":8.48,"A":[37.631669731309934,127.04995881904463],"B":[37.63170768445492,127.04950131592187],"p":[681.28,209.82],"pa":[681.82,209.88],"pb":[680.73,209.77]},{"r":55,"gs":["용산구","마포구"],"dn":"효창동","s":43.4,"t":880.7,"n":924.1,"q":21.3,"A":[37.546061053622836,126.96038879136636],"B":[37.54625392237059,126.95996153321008],"p":[467.31,467.63],"pa":[467.82,467.92],"pb":[466.8,467.33]},{"r":56,"gs":["용산구"],"dn":"효창동","s":29.8,"t":571.9,"n":601.7,"q":20.21,"A":[37.54661234594231,126.9614094802673],"B":[37.54687367956867,126.96148596108657],"p":[470.35,465.86],"pa":[470.26,466.25],"pb":[470.45,465.47]},{"r":57,"gs":["마포구"],"dn":"합정동","s":53.7,"t":384.5,"n":438.2,"q":8.15,"A":[37.54953730164982,126.91300029680362],"B":[37.54976823835685,126.91353514224346],"p":[355.24,457.09],"pa":[354.6,457.44],"pb":[355.88,456.74]},{"r":58,"gs":["마포구"],"dn":"염리동","s":55.3,"t":393.1,"n":448.4,"q":8.11,"A":[37.54562559362827,126.94680620098333],"B":[37.54612019189565,126.9467301592555],"p":[435.28,468.48],"pa":[435.37,469.23],"pb":[435.19,467.74]},{"r":59,"gs":["종로구","동대문구"],"dn":"숭인동","s":39.1,"t":330.6,"n":369.7,"q":9.46,"A":[37.57705665613282,127.02289155046913],"B":[37.577131797960874,127.02332408908838],"p":[617.67,374.38],"pa":[617.16,374.49],"pb":[618.19,374.26]},{"r":60,"gs":["노원구"],"dn":"중계동","s":27.7,"t":298.4,"n":326.1,"q":11.77,"A":[37.64593305528,127.06624167243193],"B":[37.64608401928446,127.06649195473311],"p":[721.03,166.66],"pa":[720.73,166.89],"pb":[721.33,166.43]},{"r":61,"gs":["용산구"],"dn":"용산동2가","s":31.9,"t":298.1,"n":330.0,"q":10.33,"A":[37.54548881748537,126.98560073708074],"B":[37.54577653188682,126.9856144037263],"p":[528.08,469.21],"pa":[528.06,469.64],"pb":[528.09,468.77]},{"r":62,"gs":["강서구"],"dn":"화곡동","s":49.2,"t":343.8,"n":393.0,"q":7.99,"A":[37.54299129366823,126.84252943095125],"B":[37.54265326043693,126.84288940557435],"p":[186.67,477.68],"pa":[186.24,477.17],"pb":[187.1,478.19]},{"r":63,"gs":["마포구","서대문구"],"dn":"대현동","s":34.9,"t":293.5,"n":328.4,"q":9.4,"A":[37.55687541915295,126.94722841059459],"B":[37.55717229466127,126.94736019951257],"p":[436.54,434.87],"pa":[436.38,435.32],"pb":[436.7,434.43]},{"r":64,"gs":["종로구"],"dn":"종로5가","s":56.2,"t":391.1,"n":447.3,"q":7.96,"A":[37.57067876388195,127.00174312956021],"B":[37.57113279399567,127.0014618428762],"p":[566.29,393.03],"pa":[566.63,393.71],"pb":[565.96,392.35]},{"r":65,"gs":["관악구"],"dn":"봉천동","s":39.0,"t":291.0,"n":330.1,"q":8.45,"A":[37.487542113047745,126.94620790756854],"B":[37.48767341432645,126.9466176723258],"p":[434.43,644.1],"pa":[433.94,644.3],"pb":[434.92,643.9]},{"r":66,"gs":["성북구"],"dn":"동소문동1가","s":47.2,"t":399.3,"n":446.5,"q":9.45,"A":[37.58973268097087,127.00893924194749],"B":[37.59002283879202,127.00854778207402],"p":[583.35,335.85],"pa":[583.82,336.28],"pb":[582.89,335.41]},{"r":67,"gs":["송파구"],"dn":"가락동","s":46.5,"t":320.9,"n":367.4,"q":7.9,"A":[37.496111776835896,127.13183789748197],"B":[37.49643255172694,127.13149952552801],"p":[877.05,617.99],"pa":[877.45,618.47],"pb":[876.64,617.5]},{"r":68,"gs":["도봉구"],"dn":"방학동","s":45.5,"t":313.7,"n":359.2,"q":7.89,"A":[37.661299241467724,127.02755370919951],"B":[37.66137031912353,127.02806230274426],"p":[628.9,120.47],"pa":[628.29,120.57],"pb":[629.51,120.36]},{"r":69,"gs":["용산구"],"dn":"이태원동","s":58.9,"t":405.4,"n":464.4,"q":7.88,"A":[37.53342441580864,126.99471220326069],"B":[37.53339419568043,126.99404653593899],"p":[549.03,506.05],"pa":[549.83,506.0],"pb":[548.24,506.1]},{"r":70,"gs":["관악구"],"dn":"신림동","s":58.2,"t":413.1,"n":471.3,"q":8.1,"A":[37.47398392341492,126.93355594316657],"B":[37.47450107747439,126.93344636836068],"p":[403.58,684.39],"pa":[403.72,685.17],"pb":[403.45,683.61]},{"r":71,"gs":["성북구"],"dn":"정릉동","s":49.6,"t":336.8,"n":386.4,"q":7.79,"A":[37.60191191199975,127.01432496559062],"B":[37.601806437969884,127.01377876784665],"p":[596.04,299.73],"pa":[596.69,299.57],"pb":[595.38,299.89]},{"r":72,"gs":["동작구"],"dn":"본동","s":34.5,"t":285.2,"n":319.7,"q":9.27,"A":[37.514002976229044,126.95148870826652],"B":[37.51423880095564,126.95174281804954],"p":[446.86,564.19],"pa":[446.56,564.54],"pb":[447.17,563.83]},{"r":73,"gs":["강동구"],"dn":"고덕동","s":42.1,"t":283.0,"n":325.1,"q":7.72,"A":[37.555075005204635,127.1549545832031],"B":[37.555426530176156,127.15477516948263],"p":[932.47,440.22],"pa":[932.68,440.75],"pb":[932.25,439.69]},{"r":74,"gs":["광진구"],"dn":"구의동","s":31.8,"t":451.5,"n":483.3,"q":15.2,"A":[37.53608646857889,127.09343238919945],"B":[37.536198398611475,127.09376358862434],"p":[786.09,497.81],"pa":[785.69,497.98],"pb":[786.48,497.64]},{"r":75,"gs":["서초구"],"dn":"방배동","s":34.9,"t":323.8,"n":358.8,"q":10.27,"A":[37.49649629019717,126.98543350526498],"B":[37.49653780271104,126.98582534358071],"p":[528.13,617.25],"pa":[527.66,617.31],"pb":[528.6,617.19]},{"r":76,"gs":["서초구"],"dn":"방배동","s":33.3,"t":284.1,"n":317.5,"q":9.52,"A":[37.49749164874852,126.98717827503098],"B":[37.49766729737529,126.98748437959443],"p":[532.2,614.05],"pa":[531.83,614.31],"pb":[532.56,613.78]},{"r":77,"gs":["서초구"],"dn":"반포동","s":23.3,"t":338.9,"n":362.2,"q":15.53,"A":[37.50835616406483,127.0122187658706],"B":[37.50818148364254,127.01236555650418],"p":[591.83,581.83],"pa":[591.66,581.56],"pb":[592.01,582.09]},{"r":78,"gs":["광진구"],"dn":"자양동","s":57.5,"t":402.7,"n":460.3,"q":8.0,"A":[37.53665429107993,127.06865242266734],"B":[37.53668177294131,127.06930277186645],"p":[727.26,496.23],"pa":[726.49,496.27],"pb":[728.04,496.19]},{"r":79,"gs":["강서구"],"dn":"공항동","s":46.8,"t":308.7,"n":355.5,"q":7.6,"A":[37.561440607949315,126.80962026274878],"B":[37.56182729707895,126.80983105535607],"p":[107.86,420.98],"pa":[107.61,421.56],"pb":[108.11,420.39]},{"r":80,"gs":["송파구"],"dn":"장지동","s":54.8,"t":385.5,"n":440.2,"q":8.04,"A":[37.484951131664516,127.13278970291799],"B":[37.48499301801658,127.13217231861293],"p":[878.99,652.05],"pa":[879.72,652.11],"pb":[878.25,651.98]},{"r":81,"gs":["중구"],"dn":"남대문로3가","s":48.4,"t":314.3,"n":362.7,"q":7.5,"A":[37.56100079820751,126.97935103614911],"B":[37.561369200153216,126.97905770173736],"p":[512.78,422.33],"pa":[513.13,422.89],"pb":[512.43,421.78]},{"r":82,"gs":["동작구"],"dn":"본동","s":54.4,"t":351.4,"n":405.7,"q":7.46,"A":[37.511729565382026,126.95424671259899],"B":[37.5120256311687,126.95375661672735],"p":[452.56,570.95],"pa":[453.15,571.4],"pb":[451.98,570.5]},{"r":83,"gs":["종로구","중구"],"dn":"입정동","s":32.4,"t":387.1,"n":419.5,"q":12.95,"A":[37.568625190007836,126.99459651039425],"B":[37.5683417932504,126.994507968034],"p":[549.45,400.33],"pa":[549.55,399.9],"pb":[549.34,400.76]},{"r":84,"gs":["송파구","강동구"],"dn":"천호동","s":55.8,"t":484.0,"n":539.8,"q":9.67,"A":[37.539483306396036,127.12124568700133],"B":[37.5396,127.12186000000001],"p":[852.88,487.57],"pa":[852.14,487.74],"pb":[853.61,487.39]},{"r":85,"gs":["관악구"],"dn":"봉천동","s":26.6,"t":460.2,"n":486.8,"q":18.31,"A":[37.49236274362221,126.94698831734429],"B":[37.4926011215996,126.94695823019381],"p":[435.77,629.41],"pa":[435.81,629.77],"pb":[435.74,629.05]},{"r":86,"gs":["관악구"],"dn":"봉천동","s":36.2,"t":439.0,"n":475.2,"q":13.14,"A":[37.4921536078966,126.9484544714282],"B":[37.492458686167765,126.94831065241235],"p":[439.14,629.94],"pa":[439.31,630.4],"pb":[438.97,629.48]},{"r":87,"gs":["강북구"],"dn":"수유동","s":37.6,"t":270.1,"n":307.8,"q":8.18,"A":[37.63591222198077,127.02154135471874],"B":[37.63621083061116,127.02133955135288],"p":[613.69,196.64],"pa":[613.93,197.09],"pb":[613.45,196.19]},{"r":88,"gs":["중구","종로구"],"dn":"장교동","s":31.9,"t":407.7,"n":439.6,"q":13.79,"A":[37.56792249622332,126.9878622452553],"B":[37.56820990818129,126.98786261750976],"p":[533.46,401.59],"pa":[533.46,402.02],"pb":[533.46,401.16]},{"r":89,"gs":["노원구"],"dn":"상계동","s":35.1,"t":269.6,"n":304.7,"q":8.67,"A":[37.667571013809756,127.057273544372],"B":[37.66755661851976,127.05767136929913],"p":[699.78,101.69],"pa":[699.3,101.67],"pb":[700.25,101.71]},{"r":90,"gs":["서초구"],"dn":"잠원동","s":53.2,"t":336.0,"n":389.3,"q":7.31,"A":[37.507978091330756,127.01110953144476],"B":[37.508406664127584,127.01083895524776],"p":[588.68,582.06],"pa":[589.01,582.7],"pb":[588.36,581.41]},{"r":91,"gs":["광진구"],"dn":"자양동","s":46.3,"t":292.2,"n":338.5,"q":7.3,"A":[37.5352031641522,127.06767580441388],"B":[37.53550646941805,127.06803650183953],"p":[724.59,500.19],"pa":[724.15,500.64],"pb":[725.02,499.73]},{"r":92,"gs":["도봉구"],"dn":"방학동","s":50.5,"t":318.6,"n":369.1,"q":7.3,"A":[37.66311971034251,127.02820529949821],"B":[37.66316403020476,127.02763499659594],"p":[629.17,115.02],"pa":[629.85,115.09],"pb":[628.49,114.95],"nt":"팀 현장검증: 고령 생활인구 서울 상위 6.2%, 노인시설·병원 밀집, 현장에서 고령 보행자 다수 확인"},{"r":93,"gs":["서대문구"],"dn":"홍은동","s":48.8,"t":307.5,"n":356.3,"q":7.3,"A":[37.58410470490477,126.9238069349853],"B":[37.58432432987862,126.92428599659131],"p":[381.0,352.92],"pa":[380.42,353.25],"pb":[381.57,352.59]},{"r":94,"gs":["은평구"],"dn":"불광동","s":30.9,"t":276.1,"n":306.9,"q":9.94,"A":[37.62149451186161,126.92651393849972],"B":[37.62128332446454,126.92674164973542],"p":[387.16,240.87],"pa":[386.89,240.55],"pb":[387.43,241.19]},{"r":95,"gs":["성북구"],"dn":"정릉동","s":34.3,"t":265.2,"n":299.6,"q":8.72,"A":[37.61720765532481,127.00826511319345],"B":[37.617366159417585,127.00859943620941],"p":[582.61,253.23],"pa":[582.21,253.47],"pb":[583.01,252.99]},{"r":96,"gs":["강남구"],"dn":"자곡동","s":43.6,"t":510.1,"n":553.7,"q":12.7,"A":[37.47083670770941,127.09243425771321],"B":[37.471041862485016,127.09201385508622],"p":[782.8,694.34],"pa":[783.31,694.65],"pb":[782.3,694.03]},{"r":97,"gs":["강남구"],"dn":"압구정동","s":58.4,"t":384.3,"n":442.7,"q":7.58,"A":[37.52842736135876,127.03132594125303],"B":[37.52894003477265,127.03117672919453],"p":[637.13,520.29],"pa":[637.31,521.07],"pb":[636.95,519.52]},{"r":98,"gs":["마포구"],"dn":"도화동","s":31.4,"t":941.6,"n":973.1,"q":30.95,"A":[37.54114854376336,126.95449124529561],"B":[37.541374300703716,126.95470644265275],"p":[453.99,482.38],"pa":[453.73,482.72],"pb":[454.25,482.04]},{"r":99,"gs":["강북구"],"dn":"미아동","s":31.4,"t":263.8,"n":295.3,"q":9.4,"A":[37.61261489403303,127.03449456553868],"B":[37.61279241070012,127.034771840074],"p":[645.21,267.05],"pa":[644.88,267.31],"pb":[645.54,266.78]},{"r":100,"gs":["성북구"],"dn":"정릉동","s":46.0,"t":286.0,"n":332.1,"q":7.21,"A":[37.60437031790754,127.01176410411263],"B":[37.604689274772106,127.01209765115453],"p":[590.97,291.68],"pa":[590.57,292.16],"pb":[591.37,291.2]},{"r":101,"gs":["서초구"],"dn":"반포동","s":42.3,"t":262.8,"n":305.1,"q":7.21,"A":[37.501523411829744,127.01172861114814],"B":[37.50163938162247,127.01218487338718],"p":[591.03,601.98],"pa":[590.49,602.16],"pb":[591.58,601.81]},{"r":102,"gs":["동대문구","성북구"],"dn":"안암동5가","s":56.6,"t":351.3,"n":407.9,"q":7.21,"A":[37.587069526286776,127.03358667337723],"B":[37.58755328328747,127.03338318799109],"p":[642.47,343.58],"pa":[642.71,344.31],"pb":[642.22,342.85]},{"r":103,"gs":["영등포구","구로구"],"dn":"대림동","s":43.5,"t":1372.9,"n":1416.5,"q":32.54,"A":[37.4934704601658,126.89543555699328],"B":[37.49364119086163,126.89499217349001],"p":[312.11,626.17],"pa":[312.64,626.43],"pb":[311.58,625.92]},{"r":104,"gs":["강동구"],"fix":"노원구","dn":"성내동","s":41.7,"t":261.8,"n":303.5,"q":7.28,"A":[37.52744237278914,127.13631543900958],"B":[37.52757159807301,127.13587199792995],"p":[887.62,523.84],"pa":[888.15,524.04],"pb":[887.09,523.65]},{"r":105,"gs":["송파구"],"dn":"문정동","s":44.6,"t":366.6,"n":411.2,"q":9.21,"A":[37.48202009361902,127.12453642584552],"B":[37.48234246194614,127.12483849973142],"p":[860.37,660.46],"pa":[860.01,660.94],"pb":[860.73,659.97]}]};
+const RBYGU={};REAL.c.forEach(o=>o.gs.forEach(g=>(RBYGU[g]=RBYGU[g]||[]).push(o)));
+const guIdx=n=>GU.findIndex(g=>g[0]===n);
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+/* ---------- 시스템 추천 유형 ---------- */
+const RT={A:{n:'우선 재검토',c:'#e1251b',d:'우회부담 큼 + 장벽 요인 없음 → 신설·이설 검토'},
+  X:{n:'현장 확인',c:'#7b2cbf',d:'지하통로·대형필지 등 영향 가능 → 현장에서 확인 후 판단'},
+  D:{n:'제외 검토',c:'#868e96',d:'철도·하천·단지 내부 등 도로 외 요인 가능 → 제외 검토'},
+  Z:{n:'중장기 모니터링',c:'#ff8a00',d:'우회부담은 있으나 우선순위 낮음 → 정기 재평가 때 재확인'}};
+const NTOP=35;
+function rtype(o){const v=(o.st&&o.st[0])||(o.rv&&o.rv[0]);
+  if(v==='제외'||(!v&&o.bar))return'D';if(v==='추가확인'||v==='현장확인')return'X';if(v&&v.includes('유지'))return'A';return o.r<=NTOP?'A':'Z'}
+REAL.c.forEach(o=>{o.ty=rtype(o);o.sc=Math.round(100*(1-(o.r-1)/REAL.c.length))});
+function rrec(o){const why=(o.st&&o.st[1])||(o.rv&&o.rv[1]);
+  if(o.ty==='A')return`바로 맞은편(${Math.round(o.s)}m)인데 ${Math.round(o.n)}m를 돌아가야 함 (${o.q.toFixed(1)}배) → 횡단보도 신설·이설 우선 검토`;
+  if(o.ty==='X')return`${why||'주변 구조 영향 가능'} → 현장 확인 후 신설·이설 여부 판단`;
+  if(o.ty==='D')return`${why||'철도·하천 등 비도로 장벽 근접'} → 도로 횡단 문제가 아닐 가능성, 제외 검토`;
+  return`우회 ${Math.round(o.t)}m (${o.q.toFixed(1)}배)이나 우선순위 낮음 → 중장기 모니터링`}
+function guStat(n){const L=RBYGU[n]||[],c={A:0,X:0,D:0,Z:0};L.forEach(o=>c[o.ty]++);
+  return{n:L.length,det:L.length?L.reduce((a,o)=>a+o.t,0)/L.length:0,max:L.length?Math.max(...L.map(o=>o.q)):0,top:L.length?Math.min(...L.map(o=>o.r)):null,c}}
+const RMET={cnt:{n:'불일치 지점 수',u:v=>v+'곳',f:s=>s.n,d:'잠재 횡단수요가 높은데 크게 돌아가야 하는 지점 수',r:['#e6eef8','#5d8fc9','#0050a0','#00244d']},
+  det:{n:'평균 우회거리',u:v=>Math.round(v)+'m',f:s=>s.det,d:'불일치 지점의 평균 우회거리 (실제 보행경로 − 직선거리)',r:['#fff6d6','#ffb000','#e1251b','#7a0d0d']},
+  max:{n:'최대 우회비율',u:v=>v.toFixed(1)+'배',f:s=>s.max,d:'구 내 최대 우회비율 (실제 보행경로 ÷ 직선거리)',r:['#f1e8fb','#b07ee6','#7b2cbf','#3b0f66']}};
+const nmap=o=>`nmap://route/walk?slat=${o.A[0]}&slng=${o.A[1]}&sname=${encodeURIComponent('#'+o.r+' A')}&dlat=${o.B[0]}&dlng=${o.B[1]}&dname=${encodeURIComponent('#'+o.r+' B')}&appname=livinglab`;
+const guLabel=o=>o.gs.join(' / ')+(o.hd?' '+o.hd:o.dn?' '+o.dn:'');
+const tyChip=(o,m='0')=>`<span class="tag" style="background:${RT[o.ty].c};color:#fff;margin:${m}">${RT[o.ty].n}</span>`;
+function seoulMap(m,act,sel){
+  const st=REAL.gus.map(g=>guStat(g.n)),vals=st.map(s=>RMET[m].f(s)),mx=Math.max(...vals)||1;let h='';
+  REAL.gus.forEach((g,i)=>{const z=st[i].n===0,on=sel===g.n,bg=on?'#ffcc00':z?'#f1f3f5':ramp(RMET[m].r,.08+.92*vals[i]/mx);
+    h+=`<path class="gp${on?' on':''}" d="${g.d}" fill="${bg}" data-act="${act}" data-gn="${g.n}"><title>${g.n} · ${z?'불일치 지점 없음':RMET[m].n+' '+RMET[m].u(vals[i])}</title></path>`});
+  REAL.c.slice().sort((a,b)=>b.r-a.r).forEach(o=>{const a=o.ty==='A';h+=`<circle cx="${o.p[0]}" cy="${o.p[1]}" r="${a?5:3.2}" fill="${RT[o.ty].c}" stroke="#fff" stroke-width="${a?1.6:1}" pointer-events="none"/>`});
+  REAL.gus.forEach((g,i)=>{h+=`<g pointer-events="none"><text x="${g.c[0]}" y="${g.c[1]-3}" text-anchor="middle" class="gl">${g.n}</text><text x="${g.c[0]}" y="${g.c[1]+12}" text-anchor="middle" class="gv">${st[i].n?RMET[m].u(vals[i]):'—'}</text></g>`});
+  return`<svg class="smap" viewBox="-6 -6 ${REAL.W+12} ${REAL.H+12}" role="img" aria-label="서울 25개 구 횡단 불일치 지도">${h}</svg>
+  <div class="ramp"><span>낮음</span><i style="background:linear-gradient(90deg,${RMET[m].r.join(',')})"></i><span>높음</span><span style="margin-left:6px">· ${RMET[m].d}</span></div>
+  <div class="ramp" style="margin-top:6px">${Object.values(RT).map(t=>`<span><b style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.c};vertical-align:-1px;margin-right:4px"></b>${t.n}</span>`).join('<span style="width:10px"></span>')}</div>`}
+function guZoomMap(name,L){
+  const g=REAL.gus.find(x=>x.n===name);if(!g)return'';
+  const bb=g.bb,w=bb[2]-bb[0],hh=bb[3]-bb[1],pad=Math.max(w,hh)*.08,vb=[bb[0]-pad,bb[1]-pad,w+2*pad,hh+2*pad],u=Math.max(vb[2],vb[3])/420;let h='';
+  REAL.gus.forEach(x=>{h+=`<path d="${x.d}" fill="${x.n===name?'#fff':'#e3e7eb'}" stroke="${x.n===name?'#0d0f12':'#b5bcc4'}" stroke-width="${x.n===name?2.5:1}" vector-effect="non-scaling-stroke"/>`});
+  REAL.gus.forEach(x=>{if(x.n!==name&&x.c[0]>vb[0]&&x.c[0]<vb[0]+vb[2]&&x.c[1]>vb[1]&&x.c[1]<vb[1]+vb[3])h+=`<text x="${x.c[0]}" y="${x.c[1]}" text-anchor="middle" font-size="${11*u}" fill="#868e96" font-weight="700">${x.n}</text>`});
+  L.forEach(o=>{h+=`<line x1="${o.pa[0]}" y1="${o.pa[1]}" x2="${o.pb[0]}" y2="${o.pb[1]}" stroke="#0d0f12" stroke-width="4" vector-effect="non-scaling-stroke"/>`});
+  const placed=[],pos={},S0=21*u;
+  L.slice().sort((a,b)=>a.r-b.r).forEach(o=>{let best=null;
+    for(let ring=0;ring<6&&!best;ring++)for(const[dx,dy]of[[1,-1],[1,1],[-1,-1],[-1,1],[0,-1.4],[1.4,0],[0,1.4],[-1.4,0]]){
+      const x=o.p[0]+dx*(10*u+ring*S0),y=o.p[1]+dy*(10*u+ring*S0);if(placed.every(q=>Math.abs(q[0]-x)>S0||Math.abs(q[1]-y)>S0)){best=[x,y];break}}
+    best=best||[o.p[0]+10*u,o.p[1]-10*u];placed.push(best);pos[o.r]=best});
+  L.slice().sort((a,b)=>(APP.rsel===a.r)-(APP.rsel===b.r)||b.r-a.r).forEach(o=>{const on=APP.rsel===o.r,col=RT[o.ty].c,s=(on?26:19)*u,x=pos[o.r][0],y=pos[o.r][1];
+    const shape=o.ty==='X'?`<rect x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" transform="rotate(45 ${x} ${y})" fill="${col}" stroke="#0d0f12" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+      :o.ty==='Z'?`<rect x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" fill="#fff" stroke="${col}" stroke-width="3" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`
+      :`<rect x="${x-s/2}" y="${y-s/2}" width="${s}" height="${s}" fill="${col}" stroke="#0d0f12" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    h+=`<g class="mk" data-rk="${o.r}"><line x1="${o.p[0]}" y1="${o.p[1]}" x2="${x}" y2="${y}" stroke="#0d0f12" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${on?`<rect x="${x-s*.75}" y="${y-s*.75}" width="${s*1.5}" height="${s*1.5}" fill="none" stroke="#ffcc00" stroke-width="5" vector-effect="non-scaling-stroke"/>`:''}${shape}<text x="${x}" y="${y+s*.17}" text-anchor="middle" font-size="${s*.48}" font-weight="700" font-family="IBM Plex Mono,monospace" fill="${o.ty==='Z'?col:'#fff'}">${o.r}</text><title>#${o.r} ${RT[o.ty].n} · ${esc(guLabel(o))} · 우회 ${Math.round(o.t)}m (${o.q.toFixed(1)}배)</title></g>`});
+  const sb=500/REAL.mpu,bx=vb[0]+vb[2]*.04,by=vb[1]+vb[3]*.95;
+  h+=`<g pointer-events="none"><rect x="${bx}" y="${by-4*u}" width="${sb}" height="${5*u}" fill="#0d0f12"/><rect x="${bx+sb/2}" y="${by-4*u}" width="${sb/2}" height="${5*u}" fill="#fff" stroke="#0d0f12" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="${bx}" y="${by-8*u}" font-size="${11*u}" font-weight="700" font-family="IBM Plex Mono,monospace">500m</text></g>`;
+  return`<svg class="smap zoom" viewBox="${vb.join(' ')}" role="img" aria-label="${name} 추천 지점 지도">${h}</svg>`}
+
+function pageSeoul(){
+  const C=REAL.c,N=C.length,m=APP.metric,nGu=Object.keys(RBYGU).length,nA=C.filter(o=>o.ty==='A').length;
+  const rank=REAL.gus.map(g=>({n:g.n,s:guStat(g.n)})).filter(x=>x.s.n>0).sort((a,b)=>RMET[m].f(b.s)-RMET[m].f(a.s)).slice(0,10),mx=RMET[m].f(rank[0].s);
+  const top=C.filter(o=>o.ty==='A').sort((a,b)=>a.r-b.r).slice(0,6);
+  return`<section class="page">
+  <div class="kicker">STEP 01 — 현재 횡단환경 분석 · GIS</div>
+  <h1>서울 횡단환경, 지금 어디가 어긋나 있나</h1>
+  <p class="lead">생활인구·대중교통·주요시설로 사람들이 건너고 싶어 하는 곳을 계산하고, 보행 네트워크 최단경로로 지금 얼마나 돌아가야 하는지 측정했습니다. 바로 맞은편인데 크게 돌아가야 하는 곳이 <b>횡단 불일치 지점</b>입니다.</p>
+  <div class="kpis">
+    <div class="kpi"><div class="k">탐지된 불일치 지점</div><div class="v">${N}곳</div><div class="d">${nGu}개 구</div></div>
+    <div class="kpi"><div class="k">우선 재검토 추천</div><div class="v up">${nA}곳</div><div class="d">장벽 요인 없는 상위 지점</div></div>
+    <div class="kpi"><div class="k">평균 우회거리</div><div class="v">${Math.round(C.reduce((a,o)=>a+o.t,0)/N)}m</div><div class="d">직선거리 평균 ${Math.round(C.reduce((a,o)=>a+o.s,0)/N)}m</div></div>
+    <div class="kpi"><div class="k">우회비율 중앙값</div><div class="v">${median(C.map(o=>o.q)).toFixed(1)}배</div><div class="d">최대 ${Math.max(...C.map(o=>o.q)).toFixed(1)}배</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel sh"><div class="ph"><span>서울 25개 구 · ${RMET[m].n}</span>${segs(m,[['cnt','지점 수'],['det','평균 우회거리'],['max','최대 우회비율']],'metric')}</div>
+      <div class="pb">${seoulMap(m,'seoul-gu',null)}</div></div>
+    <div class="stack">
+      <div class="panel"><div class="ph"><span>${RMET[m].n} 상위 구</span><span class="mono">클릭 → 지역 선택</span></div><div class="pb">
+      ${rank.map((x,i)=>`<div class="rank" data-act="seoul-gu" data-gn="${x.n}"><span class="no">${String(i+1).padStart(2,'0')}</span><b>${x.n}</b><div><div class="bar" style="width:${RMET[m].f(x.s)/mx*100}%;background:${ramp(RMET[m].r,.75)}"></div></div><span class="val">${RMET[m].u(RMET[m].f(x.s))}</span></div>`).join('')}
+      </div></div>
+      <div class="panel"><div class="ph"><span>우선 재검토 추천 지점</span><span class="mono">SYSTEM PICK</span></div><div class="pb" style="padding-top:4px">
+        <table><tr><th>순위</th><th>위치</th><th class="r">우회</th><th class="r">비율</th></tr>
+        ${top.map(o=>`<tr class="ck" data-act="seoul-gu" data-gn="${o.gs[0]}"><td class="m">#${o.r}</td><td>${esc(guLabel(o))}</td><td class="r m">${Math.round(o.t)}m</td><td class="r m">${o.q.toFixed(1)}배</td></tr>`).join('')}</table></div></div>
+    </div>
+  </div>
+  <div class="note">입력: 서울 생활인구(250m 격자, 2026년 9월)·버스 승하차·지하철 출입구·대규모점포·시장·학교·병원 → 잠재횡단수요 / 보행 네트워크 최단경로 → 우회부담. 분기마다 갱신된 도시데이터로 재실행됩니다.</div></section>`;
+}
+function guDetail(gi){
+  if(gi==null)return`<div class="empty">왼쪽 지도나 목록에서<br>재평가할 구를 선택하세요</div>`;
+  const name=GU[gi][0],L=(RBYGU[name]||[]).slice().sort((a,b)=>a.r-b.r),s=guStat(name);
+  return`<div class="kicker">SELECTED</div><div class="bigname">${name}</div>
+  <div style="margin-top:8px">${Object.entries(RT).filter(([k])=>s.c[k]).map(([k,t])=>`<span class="tag" style="background:${t.c};color:#fff">${t.n} ${s.c[k]}</span>`).join('')}</div>
+  <div class="mini"><div><b>${s.n}곳</b><span>불일치 지점</span></div><div><b>${s.n?Math.round(s.det)+'m':'—'}</b><span>평균 우회거리</span></div>
+  <div><b>${s.n?s.max.toFixed(1)+'배':'—'}</b><span>최대 우회비율</span></div><div><b>${s.n?'#'+s.top:'—'}</b><span>서울 내 최상위 순위</span></div></div>
+  ${L.length?`<table style="margin-bottom:14px"><tr><th>순위</th><th>동</th><th class="r">우회</th><th class="r">비율</th><th></th></tr>
+  ${L.slice(0,8).map(o=>`<tr><td class="m">#${o.r}</td><td>${esc(o.hd||o.dn||'')}</td><td class="r m">${Math.round(o.t)}m</td><td class="r m">${o.q.toFixed(1)}</td><td>${tyChip(o)}</td></tr>`).join('')}</table>${L.length>8?`<div style="font-size:12px;color:var(--muted);margin:-8px 0 12px">외 ${L.length-8}곳은 의사결정 페이지에서</div>`:''}`
+  :`<div class="empty" style="padding:16px;margin-bottom:14px">현재 불일치 지점 없음<br><span style="font-weight:500">미래 수요 예측은 확인 가능</span></div>`}
+  <button class="btn big" data-go="future" data-gi="${gi}" style="width:100%;justify-content:center">${name} 미래 수요 예측 →</button>`}
+function guList(q){const list=GU.map((g,gi)=>[g[0],gi]).filter(x=>!q||x[0].includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
+  return list.map(x=>`<button class="chip ${APP.pick===x[1]?'on':''}" data-act="pick" data-gi="${x[1]}">${x[0]} <span class="mono" style="font-size:11px;opacity:.7">${(RBYGU[x[0]]||[]).length}</span></button>`).join('')||'<span style="color:var(--muted)">검색 결과 없음</span>'}
+function pageSelect(){
+  return`<section class="page">
+  <div class="kicker">STEP 02 — 지역 선택</div>
+  <h1>어느 지역을 재평가할까요?</h1>
+  <p class="lead">지도에서 구를 누르거나 이름으로 찾으세요. 색은 구별 불일치 지점 수, 점은 지점 위치와 시스템 추천 유형입니다.</p>
+  <div class="g2">
+    <div class="panel sh"><div class="ph"><span>서울 25개 구</span><span class="mono">TAP TO SELECT</span></div><div class="pb">${seoulMap('cnt','pick-gu',APP.pick!=null?GU[APP.pick][0]:null)}</div></div>
+    <div class="stack">
+      <div class="panel"><div class="pb"><input class="search" id="search" placeholder="구 이름 검색 (예: 관악)" data-search="1"><div class="chips" id="gulist">${guList('')}</div></div></div>
+      <div class="panel sh"><div class="pb" id="gudetail">${guDetail(APP.pick)}</div></div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn w" data-go="seoul">← 서울 현황</button></div></section>`}
+
+/* ---------- 4페이지: 시스템 추천 지점 의사결정 ---------- */
+const RDOPTS=['미결정','신설 확정','이설 확정','예외 설치 심의 상정','운영개선 확정','유지(조치 없음)','제외','보류·현장조사'];
+function realCard(o){
+  const d=APP.rdec[o.r]||{v:'미결정',memo:''},on=APP.rsel===o.r,notes=[];
+  if(o.dem!=null)notes.push(`잠재횡단수요 상위 ${(100-o.bal).toFixed(1)}%`);
+  if(o.bar)notes.push('철도·하천 등 비도로 장벽 근접');
+  if(o.acc)notes.push(`최단경로: 횡단보도까지 ${Math.round(o.acc[0])}m → 횡단 ${Math.round(o.acc[1])}m → 목적지까지 ${Math.round(o.acc[2])}m`);
+  if(o.nt)notes.push(esc(o.nt.replace('팀 현장검증: ','현장 기록: ')));
+  if(o.bd)notes.push(esc(o.bd));
+  return`<div class="card ${on?'sel':''}" style="--k:${RT[o.ty].c}" data-rk="${o.r}">
+  <div class="hd"><span class="badge">#${o.r}</span>${esc(guLabel(o))}<span class="kd">${RT[o.ty].n}</span></div>
+  <div class="bd"><div class="rec">${esc(rrec(o))}</div>
+  <div class="rmet" style="margin-top:6px"><span><b>${Math.round(o.s)}</b>m 직선</span><span><b>${Math.round(o.n)}</b>m 실제경로</span><span><b>${Math.round(o.t)}</b>m 우회</span><span><b>${o.q.toFixed(1)}</b>배</span><span>우선순위 <b>${o.sc}</b>점</span></div>
+  ${notes.length?`<ul class="rnote">${notes.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+  <a class="navi" href="${nmap(o)}">네이버지도 도보 길찾기로 현황 확인 ↗</a>
+  <div class="dec"><select class="${d.v!=='미결정'?'set':''}" data-rdec="${o.r}">${RDOPTS.map(x=>`<option ${x===d.v?'selected':''}>${x}</option>`).join('')}</select><input type="text" placeholder="현장조사·심의 메모" value="${esc(d.memo||'')}" data-rmemo="${o.r}"></div></div></div>`}
+function realDecision(C,L){
+  if(!L.length)return`<div class="empty" style="background:#fff">${C.name}에는 현재 재검토가 필요한 불일치 지점이 없습니다.<br>미래 수요 변화는 정기 재평가에서 계속 모니터링됩니다.<br><br><button class="btn w" data-go="select">다른 지역 선택</button></div>`;
+  const s=guStat(C.name),nd=L.filter(o=>APP.rdec[o.r]&&APP.rdec[o.r].v!=='미결정').length,order={A:0,X:1,Z:2,D:3};
+  const LL=L.slice().sort((a,b)=>order[a.ty]-order[b.ty]||a.r-b.r);
+  return`<div class="sum">
+    ${Object.entries(RT).map(([k,t])=>`<div><b style="color:${t.c}">${s.c[k]}</b><span>${t.n}</span></div>`).join('')}
+    <div><b>${Math.round(s.det)}m</b><span>평균 우회거리</span></div>
+    <div><b>${nd}/${L.length}</b><span>결정 진행</span></div></div>
+  <div class="g2b">
+    <div class="panel sh" style="position:sticky;top:12px"><div class="ph"><span>${C.name} 추천 지점</span><span class="mono">마커를 눌러 카드 보기</span></div>${guZoomMap(C.name,L)}
+      <div class="legend">${Object.values(RT).map(t=>`<span><i style="background:${t.c}"></i>${t.n}</span>`).join('')}<span>숫자 = 서울 전체 우선순위</span></div></div>
+    <div>${['A','X','Z','D'].map(k=>{const g=LL.filter(o=>o.ty===k);return g.length?`<h4 class="grp" style="color:${RT[k].c}">${RT[k].n} <span class="mono">${g.length}</span><small>${RT[k].d}</small></h4>${g.map(realCard).join('')}`:''}).join('')}</div>
+  </div>
+  <div class="actions"><button class="btn" data-act="rexport">${C.name} 결정 내역 CSV</button><button class="btn w" data-act="rexport-all">전체 결정 CSV</button><button class="btn w" data-go="select">다른 지역</button><button class="btn w" data-go="seoul">서울 현황</button></div>
+  <div class="note">결정·메모는 이 브라우저에 저장되며, 확정된 내용은 다음 분기 재평가에 반영됩니다. 길찾기 버튼은 모바일 네이버지도 앱에서 최신 지도 기준 우회경로와 횡단시설을 확인하는 용도입니다.</div>`}
+
+function selJ(C,top){const s=APP.sel;if(!s)return top;if(s.type==='slice')return s.j;const it=(C.queue||[]).find(x=>x.key===s.key);return it?(it.j!==undefined?it.j:sliceAt(it.ri,it.s)):top}
+function pageFuture(){
+  const C=city(APP.gu);compute(C,2);const s1=C.s1,fu=C.fut,s2=C.s2,h=APP.h;
+  const Ds=[...s1.D].sort((a,b)=>a-b),loD=Ds[Math.floor(NS*.25)];
+  const top=[...Array(NS).keys()].filter(j=>s1.D[j]>=loD).sort((a,b)=>fu.R[b]-fu.R[a]).slice(0,6);
+  const j=selJ(C,top[0]),rs=reasons(C,j),nUp=[...Array(NS).keys()].filter(k=>s1.D[k]>=loD&&fu.R[k]>=1.1).length;
+  const dD=fu.totDf/s1.totD-1,dB=fu.totBf/s1.totB-1;
+  return`<section class="page">
+  <div class="kicker">STEP 03 — 미래 횡단수요 예측 · AI · ${C.name} · 시연</div>
+  <h1>${C.name}, ${h}년 뒤엔 어디를 더 건너려 할까</h1>
+  <div class="simban">⚠ 가상 데이터 시연 — 이 페이지의 구역 지도와 수치는 AI 예측 엔진의 동작을 보여주기 위해 생성한 가상 데이터입니다. 실제 ${C.name} 데이터가 아닙니다. 생활인구 시계열·고령 생활인구 데이터를 연동하면 같은 엔진이 실제 예측을 수행합니다.</div>
+  <p class="lead">과거 8개 시점의 생활인구·연령구조·시설 변화를 학습해, 1단계에서 계산한 잠재 횡단수요가 앞으로 어떻게 변할지 예측합니다.</p>
+  <div class="tools"><span class="lb">예측 기간</span>${segs(h,[[1,'1년'],[2,'2년'],[3,'3년'],[4,'4년'],[5,'5년']],'h')}
+    <span class="lb">도로</span>${segs(APP.ov,[['now','현재 우회부담'],['fut','미래 우회부담'],['grow','수요 변화율']],'ov')}
+    <span class="lb">격자</span>${segs(APP.layer,[['base','토지이용'],['el','고령 현재'],['elf','고령 미래']],'layer')}</div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">잠재 횡단수요 (${h}년 후)</div><div class="v ${dD>=0?'up':'dn'}">${sg(dD,1)}</div><div class="d">지수 ${f0(s1.totD)} → ${f0(fu.totDf)}</div></div>
+    <div class="kpi"><div class="k">우회부담 (현 시설 유지 시)</div><div class="v ${dB>=0?'up':'dn'}">${sg(dB,1)}</div><div class="d">인·분 지수 ${f0(s1.totB)} → ${f0(fu.totBf)}</div></div>
+    <div class="kpi"><div class="k">고령 보행 비중</div><div class="v">${pc(fu.eShare,1)}</div><div class="d">현재 ${pc(s1.eShare,1)}</div></div>
+    <div class="kpi"><div class="k">수요 10%↑ 구간</div><div class="v">${nUp}개</div><div class="d">50m 단위 도로 구간</div></div>
+  </div>
+  <div class="g2b">
+    <div class="panel sh"><div class="ph"><span>가상 분석 구역 · 1.6km × 1.0km</span><span class="mono">도로 구간을 눌러 근거 보기</span></div>${districtSVG(C,{layer:APP.layer,overlay:APP.ov})}${mapLegend(false)}</div>
+    <div class="stack">
+      <div class="panel"><div class="ph"><span>${sliceName(j)}</span><span class="mono ${fu.R[j]>=1?'up':'dn'}" style="color:inherit">${sg(fu.R[j]-1)}</span></div><div class="pb">
+        ${spark(C,j)}<div style="font-size:12px;color:var(--muted);margin-top:4px">실선 과거 · 점선 예측 · 배후지 고령 비율 ${pc(s1.catE[j],1)} (구 내 상위 ${pc(s1.catPct[j],0)})</div>
+        <ul class="reason">${rs.out.map(x=>`<li>${x}</li>`).join('')||'<li>뚜렷한 변화 요인 없음</li>'}</ul><div class="verdict">→ ${rs.concl}</div></div></div>
+      <div class="panel"><div class="ph"><span>수요 증가 예상 상위 구간</span><span class="mono">${h}Y</span></div><div class="pb" style="padding-top:4px">
+        <table><tr><th>구간</th><th class="r">현재</th><th class="r">변화</th><th class="r">미래 고령</th></tr>
+        ${top.map(k=>`<tr class="ck ${k===j?'sel':''}" data-act="slice" data-j="${k}"><td>${sliceName(k)}</td><td class="r m">${f0(s1.D[k])}</td><td class="r m">${sg(fu.R[k]-1)}</td><td class="r m">${pc(fu.Ef[k])}</td></tr>`).join('')}</table></div></div>
+      <div class="panel"><div class="ph"><span>예측 성능 · 최근 1년 검증</span><span class="mono">MAE</span></div><div class="pb" style="padding-top:4px">
+        <table><tr><td>변화 없음 가정</td><td class="r m">${(s2.test.flat*100).toFixed(2)}%p</td></tr><tr><td>작년 증가율 그대로</td><td class="r m">${(s2.test.trend*100).toFixed(2)}%p</td></tr><tr><td><b>본 모델</b> (감쇠 추세${s2.beta>0?' + 릿지 보정 β='+s2.beta:''})</td><td class="r m"><b>${(s2.test.ai*100).toFixed(2)}%p</b></td></tr></table>
+        <div style="font-size:12px;color:var(--muted);margin-top:6px">학습 표본 ${s2.nTrain}개(구간×시점). 최근 1년은 보정항 사용 여부를 고르는 데 쓰였으므로 독립 시험 성능은 아님. ${s2.beta>0?'고령·시설·인구 신호가 오차를 줄여 보정항을 사용.':'이 구에서는 고령·시설·인구 보정이 오차를 줄이지 못해 감쇠 추세만 사용.'} 실측 보행데이터 확보 시 목표변수 교체 가능.</div></div></div>
+    </div>
+  </div>
+  <div class="actions"><button class="btn big" data-act="optimize">최종 의사결정으로 →</button><button class="btn w" data-go="select">← 지역 다시 선택</button></div></section>`}
+function itemCard(C,it){
+  const on=APP.sel&&APP.sel.type==='item'&&APP.sel.key===it.key,d=C.dec[it.key]||{v:'미결정',memo:''};
+  return`<div class="card ${on?'sel':''}" style="--k:${KIND[it.kind].c}" data-act="item" data-key="${esc(it.key)}">
+  <div class="hd"><span class="badge">${it.kind}${it.no}</span>${esc(it.code)}<span class="kd">${KIND[it.kind].n}</span></div>
+  <div class="bd"><div class="rec">${esc(it.rec)}</div><div class="mt">${it.mt.map(m=>`${m[0]} ${m[1]}`).join(' · ')}</div>
+  <div class="dec"><select class="${d.v!=='미결정'?'set':''}" data-dec="${esc(it.key)}">${OPTS[it.kind].map(o=>`<option ${o===d.v?'selected':''}>${o}</option>`).join('')}</select><input type="text" placeholder="현장조사·심의 메모" value="${esc(d.memo||'')}" data-memo="${esc(it.key)}"></div></div></div>`}
+function pageDecision(){
+  const C=city(APP.gu),L=(RBYGU[C.name]||[]).slice();
+  return`<section class="page">
+  <div class="kicker">STEP 04 — 최종 의사결정 · 경찰·지자체 · ${C.name}</div>
+  <h1>추천 지점, 현장에서 확정하세요</h1>
+  <p class="lead">시스템이 우회부담·잠재수요·주변 장벽을 고려해 지점별 검토 유형을 추천했습니다. 최신 지도로 현황을 확인하고 현장조사·교통안전심의를 거쳐 신설·이설·운영개선·유지를 결정합니다.</p>
+  ${realDecision(C,L)}
+  <div class="actions"><button class="btn w" data-go="future">← 미래 예측</button></div></section>`}
+
+/* =====================================================================
+   7. 라우팅 · 렌더
+   ===================================================================== */
+const PAGES={seoul:pageSeoul,select:pageSelect,future:pageFuture,decision:pageDecision};
+const STEPS=[['seoul','서울 현황'],['select','지역 선택'],['future','미래 예측'],['decision','의사결정']];
+function render(){
+  $('period').textContent=qLabel(APP.t)+' 기준';
+  $('topbar').innerHTML=APP.page==='seoul'?`<button class="topcta" data-go="select">지역을 선택하세요! <span class="arr">→</span></button>`:'';
+  const idx=STEPS.findIndex(s=>s[0]===APP.page);
+  $('steps').innerHTML=STEPS.map((s,i)=>`<button class="${i===idx?'on':i<idx?'done':''}" data-go="${s[0]}" ${i>=2&&APP.gu==null?'disabled':''}><span class="n">0${i+1}</span><span class="t">${s[1]}${i>=2&&APP.gu!=null?' · '+GU[APP.gu][0]:''}</span></button>`).join('');
+  $('view').innerHTML=PAGES[APP.page]();
+  document.title=(APP.gu!=null&&idx>=2?GU[APP.gu][0]+' · ':'')+STEPS[idx][1]+' — 횡단보도 재평가 시스템';
+}
+function hashFor(){return'#/'+APP.page+(APP.gu!=null&&(APP.page==='future'||APP.page==='decision')?'/'+encodeURIComponent(GU[APP.gu][0]):'')}
+function go(page,gi){
+  if(gi!=null){if(APP.gu!==gi){APP.sel=null;APP.rsel=null;APP.tab4=null}APP.gu=gi;APP.pick=gi}
+  if((page==='future'||page==='decision')&&APP.gu==null)page='select';
+  if(page!==APP.page&&!(APP.page==='future'&&page==='decision')&&!(APP.page==='decision'&&page==='future'))APP.sel=null;
+  APP.page=page;const h=hashFor();if(location.hash!==h)try{history.pushState(null,'',h)}catch(e){}
+  render();window.scrollTo({top:0,behavior:'smooth'});
+}
+function parseHash(){
+  const m=location.hash.match(/^#\/(\w+)(?:\/(.+))?/);APP.page=m&&PAGES[m[1]]?m[1]:'seoul';
+  if(m&&m[2]){const gi=GU.findIndex(g=>g[0]===decodeURIComponent(m[2]));if(gi>=0){APP.gu=gi;APP.pick=gi}}
+  if((APP.page==='future'||APP.page==='decision')&&APP.gu==null)APP.page='select';
+}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),3200)}
+function busy(msg,fn){$('loadmsg').textContent=msg;$('loading').classList.add('show');setTimeout(()=>{try{fn()}finally{setTimeout(()=>$('loading').classList.remove('show'),250)}},60)}
+function nextQuarter(){
+  const C=city(APP.gu);let nA=0;
+  C.queue.forEach(it=>{const d=C.dec[it.key];if(!d||d.v==='미결정')return;
+    if(it.kind==='A'&&d.v==='신설 확정'){C.fac.push({id:'F'+(C.fid++),road:it.ri,s:it.s,type:'cw',status:'exist',added:true});nA++}
+    else if(it.kind==='B'&&d.v==='이설 확정'){const f=C.fac.find(x=>x.id===it.fromId);if(f){f.s=it.s;f.added=true;nA++}}
+    C.applied.push({t:APP.t,code:it.code,v:d.v,memo:d.memo||''})});
+  C.dec={};APP.t=+(APP.t+.25).toFixed(2);APP.sel=null;
+  const rnd=mulberry32(Math.round(APP.t*4)*7919+C.gi);let ev='';
+  if(rnd()<.6){const ty=[['senior','노인시설'],['hospital','병원'],['retail','상업시설'],['school','학교']],w=[.35,.25,.3,.1];let u=rnd(),k=0;while(k<3&&u>w[k]){u-=w[k];k++}
+    const c=C.cells[Math.floor(rnd()*C.cells.length)];c.events.push({t:APP.t,k:ty[k][0],n:1});ev=` · 신규 ${ty[k][1]} 데이터 반영`}
+  busy(qLabel(APP.t)+' 재평가 중',()=>{compute(C,3);render();toast(`${qLabel(APP.t)} 재평가 완료 (시연) — 시설 변경 ${nA}건 반영${ev}`)});
+}
+function dlCSV(rows,name){
+  const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function exportCSV(){
+  const C=city(APP.gu),rows=[['구분','시점','구','유형','지점','권고','지표','결정','메모']];
+  C.queue.forEach(it=>{const d=C.dec[it.key]||{};rows.push(['가상 시연',qLabel(APP.t),C.name,KIND[it.kind].n,it.code,it.rec,it.mt.map(m=>m[0]+' '+m[1]).join(' / '),d.v||'미결정',d.memo||''])});
+  dlCSV(rows,`횡단보도재평가_시연_${C.name}.csv`)}
+function exportReal(all){
+  const L=all?REAL.c:(RBYGU[GU[APP.gu][0]]||[]),rows=[['우선순위','구','동','A위도','A경도','B위도','B경도','직선거리_m','실제경로_m','우회거리_m','우회비율','시스템 추천','권고','결정','메모']];
+  L.slice().sort((a,b)=>a.r-b.r).forEach(o=>{const d=APP.rdec[o.r]||{};
+    if(all&&(!d.v||d.v==='미결정')&&!d.memo)return;
+    rows.push([o.r,o.gs.join(' / '),o.hd||o.dn||'',o.A[0],o.A[1],o.B[0],o.B[1],o.s,o.n,o.t,o.q,RT[o.ty].n,rrec(o),d.v||'미결정',d.memo||''])});
+  dlCSV(rows,all?'횡단보도재평가_전체결정.csv':`횡단보도재평가_${GU[APP.gu][0]}.csv`)}
+function saveRdec(){try{localStorage.setItem('xwalk-real-dec',JSON.stringify(APP.rdec))}catch(e){}}
+
+/* =====================================================================
+   8. 이벤트
+   ===================================================================== */
+if(typeof window!=='undefined'&&typeof document.addEventListener==='function'){
+  try{APP.rdec=JSON.parse(localStorage.getItem('xwalk-real-dec')||'{}')}catch(e){APP.rdec={}}
+  document.addEventListener('click',e=>{
+    if(e.target.closest('select,input,a'))return;
+    const g=e.target.closest('[data-go]');if(g&&!g.disabled){go(g.dataset.go,g.dataset.gi!=null?+g.dataset.gi:null);return}
+    const t=e.target.closest('[data-act],[data-metric],[data-h],[data-ov],[data-layer],[data-tab4],[data-rk],[data-j],[data-key]');if(!t)return;
+    const d=t.dataset;
+    if(d.metric){APP.metric=d.metric;render();return}
+    if(d.h){APP.h=+d.h;render();return}
+    if(d.ov){APP.ov=d.ov;render();return}
+    if(d.layer){APP.layer=d.layer;render();return}
+        if(d.rk){APP.rsel=+d.rk;render();return}
+    const a=d.act;
+    if(a==='seoul-gu'){APP.pick=guIdx(d.gn);go('select');return}
+    if(a==='pick-gu'){APP.pick=guIdx(d.gn);render();return}
+    if(a==='pick'){APP.pick=+d.gi;render();return}
+    if(a==='optimize'){go('decision');return}
+    if(a==='nextq'){nextQuarter();return}
+    if(a==='export'){exportCSV();return}
+    if(a==='rexport'){exportReal(false);return}
+    if(a==='rexport-all'){exportReal(true);return}
+    if(a==='item'||d.key){APP.sel={type:'item',key:d.key};render();return}
+    if(a==='slice'||d.j!=null){APP.sel={type:'slice',j:+d.j};render();return}
+  });
+  document.addEventListener('input',e=>{const t=e.target;
+    if(t.dataset.search){$('gulist').innerHTML=guList(t.value.trim());return}
+    if(t.dataset.param){const k=t.dataset.param,v=+t.value,o=t.parentElement.querySelector('output');o.textContent=k==='K'?v+'곳':k==='alpha'?Math.round(v*100)+'%':v+'m'}});
+  document.addEventListener('change',e=>{const t=e.target,C=APP.gu!=null?city(APP.gu):null;
+    if(t.dataset.param){APP.params[t.dataset.param]=+t.value;busy('조건 반영 중',()=>{compute(C,3);render();const c=document.querySelector('details.cfg');if(c)c.open=true});return}
+    if(t.dataset.dec){C.dec[t.dataset.dec]=Object.assign(C.dec[t.dataset.dec]||{memo:''},{v:t.value});render();return}
+    if(t.dataset.memo){C.dec[t.dataset.memo]=Object.assign(C.dec[t.dataset.memo]||{v:'미결정'},{memo:t.value});return}
+    if(t.dataset.rdec){const k=+t.dataset.rdec;APP.rdec[k]=Object.assign(APP.rdec[k]||{memo:''},{v:t.value});saveRdec();render();return}
+    if(t.dataset.rmemo){const k=+t.dataset.rmemo;APP.rdec[k]=Object.assign(APP.rdec[k]||{v:'미결정'},{memo:t.value});saveRdec()}});
+  window.addEventListener('popstate',()=>{parseHash();render()});
+  parseHash();render();
+}
+
+</script>
+</body>
+</html>
